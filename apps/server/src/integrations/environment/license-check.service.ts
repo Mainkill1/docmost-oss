@@ -19,16 +19,8 @@ export class LicenseCheckService {
       return true;
     }
 
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const LicenseModule = require('../../ee/licence/license.service');
-      const licenseService = this.moduleRef.get(LicenseModule.LicenseService, {
-        strict: false,
-      });
-      return licenseService.isValidEELicense(licenseKey);
-    } catch {
-      return false;
-    }
+    // Enterprise licensing is not available in this build.
+    return false;
   }
 
   hasFeature(licenseKey: string, feature: string, plan?: string): boolean {
@@ -36,26 +28,8 @@ export class LicenseCheckService {
       return this.getLocalFeatures().includes(feature);
     }
 
-    if (this.environmentService.isCloud()) {
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const { getFeaturesForCloudPlan } = require('../../ee/licence/feature-registry');
-        return getFeaturesForCloudPlan(plan).has(feature);
-      } catch {
-        return false;
-      }
-    }
-
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const LicenseModule = require('../../ee/licence/license.service');
-      const licenseService = this.moduleRef.get(LicenseModule.LicenseService, {
-        strict: false,
-      });
-      return licenseService.hasFeature(licenseKey, feature);
-    } catch {
-      return false;
-    }
+    // Enterprise/cloud feature registry is not available in this build.
+    return false;
   }
 
   getFeatures(licenseKey: string): string[] {
@@ -63,16 +37,8 @@ export class LicenseCheckService {
       return this.getLocalFeatures();
     }
 
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const LicenseModule = require('../../ee/licence/license.service');
-      const licenseService = this.moduleRef.get(LicenseModule.LicenseService, {
-        strict: false,
-      });
-      return licenseService.getFeatures(licenseKey);
-    } catch {
-      return [];
-    }
+    // Enterprise licensing is not available in this build.
+    return [];
   }
 
   resolveFeatures(licenseKey: string, plan: string): string[] {
@@ -80,14 +46,9 @@ export class LicenseCheckService {
       return this.getLocalFeatures();
     }
 
+    // Cloud feature registry is not available in this build.
     if (this.environmentService.isCloud()) {
-      try {
-        // eslint-disable-next-line @typescript-eslint/no-require-imports
-        const { getFeaturesForCloudPlan } = require('../../ee/licence/feature-registry');
-        return [...getFeaturesForCloudPlan(plan)];
-      } catch {
-        return [];
-      }
+      return [];
     }
 
     return this.getFeatures(licenseKey);
@@ -106,16 +67,8 @@ export class LicenseCheckService {
   }
 
   private getLicenseType(licenseKey: string): string | null {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      const LicenseModule = require('../../ee/licence/license.service');
-      const licenseService = this.moduleRef.get(LicenseModule.LicenseService, {
-        strict: false,
-      });
-      return licenseService.getLicenseType(licenseKey);
-    } catch {
-      return null;
-    }
+    // Enterprise licensing is not available in this build.
+    return null;
   }
 
   private getLocalFeatures(): string[] {

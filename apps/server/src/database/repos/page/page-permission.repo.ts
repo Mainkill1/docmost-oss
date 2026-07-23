@@ -366,6 +366,49 @@ export class PagePermissionRepo {
   }
 
   /**
+   * Return the nearest restricted ancestor of a page, excluding the page itself
+   * (depth > 0), with just the fields needed to render an "inherited from" link.
+   * Returns undefined when no ancestor above the page is restricted.
+   */
+  async findNearestRestrictedAncestorPage(pageId: string): Promise<
+    | {
+        id: string;
+        slugId: string;
+        title: string | null;
+      }
+    | undefined
+  > {
+    return this.db
+      .withRecursive('ancestors', (qb) =>
+        qb
+          .selectFrom('pages')
+          .select([
+            'pages.id as ancestorId',
+            'pages.parentPageId',
+            sql<number>`0`.as('depth'),
+          ])
+          .where('pages.id', '=', pageId)
+          .unionAll((eb) =>
+            eb
+              .selectFrom('pages')
+              .innerJoin('ancestors', 'ancestors.parentPageId', 'pages.id')
+              .select([
+                'pages.id as ancestorId',
+                'pages.parentPageId',
+                sql<number>`ancestors.depth + 1`.as('depth'),
+              ]),
+          ),
+      )
+      .selectFrom('ancestors')
+      .innerJoin('pageAccess', 'pageAccess.pageId', 'ancestors.ancestorId')
+      .innerJoin('pages', 'pages.id', 'ancestors.ancestorId')
+      .select(['pages.id as id', 'pages.slugId as slugId', 'pages.title as title'])
+      .where('ancestors.depth', '>', 0)
+      .orderBy('ancestors.depth', 'asc')
+      .executeTakeFirst();
+  }
+
+  /**
    * Check if user can access a page by verifying they have permission on ALL restricted ancestors.
    */
   async canUserAccessPage(userId: string, pageId: string): Promise<boolean> {

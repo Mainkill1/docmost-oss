@@ -28,6 +28,8 @@ import { FileTaskIdDto } from './dto/file-task-dto';
 import { SpaceMemberRepo } from '@docmost/db/repos/space/space-member.repo';
 import { PaginationOptions } from '@docmost/db/pagination/pagination-options';
 import { executeWithCursorPagination } from '@docmost/db/pagination/cursor-pagination';
+import { TokenService } from '../../core/auth/services/token.service';
+import { FileTaskStatus, FileTaskType } from './utils/file.utils';
 
 @Controller('file-tasks')
 export class FileTaskController {
@@ -35,6 +37,7 @@ export class FileTaskController {
     private readonly spaceAbility: SpaceAbilityFactory,
     private readonly workspaceAbility: WorkspaceAbilityFactory,
     private readonly spaceMemberRepo: SpaceMemberRepo,
+    private readonly tokenService: TokenService,
     @InjectKysely() private readonly db: KyselyDB,
   ) {}
 
@@ -87,6 +90,20 @@ export class FileTaskController {
     );
     if (ability.cannot(SpaceCaslAction.Read, SpaceCaslSubject.Page)) {
       throw new ForbiddenException();
+    }
+
+    // For a finished PDF export, mint the single-purpose download token the
+    // client uses to fetch the file (distinct from the render token). The
+    // ability check above already gated read access to the owning space.
+    if (
+      fileTask.type === FileTaskType.Export &&
+      fileTask.status === FileTaskStatus.Success
+    ) {
+      const downloadToken = await this.tokenService.generatePdfExportDownloadToken(
+        fileTask.id,
+        fileTask.workspaceId,
+      );
+      return { ...fileTask, downloadToken };
     }
 
     return fileTask;

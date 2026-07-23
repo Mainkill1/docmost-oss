@@ -1,7 +1,9 @@
 import {
   ActionIcon,
+  Button,
   Group,
   Menu,
+  Modal,
   Text,
   ThemeIcon,
   Tooltip,
@@ -54,11 +56,13 @@ import { formattedDate } from "@/lib/time.ts";
 import { PageEditModeToggle } from "@/features/user/components/page-state-pref.tsx";
 import MovePageModal from "@/features/page/components/move-page-modal.tsx";
 import { useTimeAgo } from "@/hooks/use-time-ago.tsx";
-import { PageShareModal } from "@/ee/page-permission";
 import {
-  PageVerificationMenuItem,
-  PageVerificationModal,
-} from "@/ee/page-verification";
+  PageAccessPanel,
+  RestrictionStateBadge,
+  usePageRestrictionState,
+} from "@/features/page-permission";
+import { VerificationMenuItem } from "@/features/page-verification";
+import { PdfExportMenuItem, PdfExportModal } from "@/features/pdf-export";
 import {
   useFavoriteIds,
   useAddFavoriteMutation,
@@ -83,6 +87,8 @@ export default function PageHeaderMenu({ readOnly }: PageHeaderMenuProps) {
     pageId: extractPageSlugId(pageSlug),
   });
   const isDeleted = !!page?.deletedAt;
+  const [shareOpened, setShareOpened] = useState(false);
+  const { isRestricted } = usePageRestrictionState(page?.id);
 
   useHotkeys(
     [
@@ -124,7 +130,24 @@ export default function PageHeaderMenu({ readOnly }: PageHeaderMenuProps) {
 
       {!readOnly && !page?.isBase && <PageEditModeToggle size="xs" />}
 
-      <PageShareModal readOnly={readOnly} />
+      <RestrictionStateBadge restricted={isRestricted}>
+        <Button
+          size="compact-sm"
+          variant="default"
+          onClick={() => setShareOpened(true)}
+        >
+          {t("Share")}
+        </Button>
+      </RestrictionStateBadge>
+
+      <Modal
+        title={t("Share")}
+        size={600}
+        opened={shareOpened}
+        onClose={() => setShareOpened(false)}
+      >
+        <PageAccessPanel pageId={page?.id} />
+      </Modal>
 
       <Tooltip label={t("Comments")} openDelay={250} withArrow>
         <ActionIcon
@@ -186,10 +209,8 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
     movePageModalOpened,
     { open: openMovePageModal, close: closeMoveSpaceModal },
   ] = useDisclosure(false);
-  const [
-    verificationOpened,
-    { open: openVerificationModal, close: closeVerificationModal },
-  ] = useDisclosure(false);
+  const [pdfExportOpened, { open: openPdfExport, close: closePdfExport }] =
+    useDisclosure(false);
   const [pageEditor] = useAtom(pageEditorAtom);
   const pageUpdatedAt = useTimeAgo(page?.updatedAt);
   const favoriteIds = useFavoriteIds("page", page?.spaceId);
@@ -347,11 +368,8 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
             </Menu.Item>
           )}
 
-          {!readOnly && !page?.isBase && (
-            <PageVerificationMenuItem
-              pageId={page?.id}
-              onClick={openVerificationModal}
-            />
+          {!readOnly && !page?.isBase && page?.id && (
+            <VerificationMenuItem pageId={page.id} />
           )}
 
           <Menu.Divider />
@@ -378,6 +396,8 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
           >
             {t("Print PDF")}
           </Menu.Item>
+
+          <PdfExportMenuItem entitled onTrigger={openPdfExport} />
 
           {!readOnly && (
             <>
@@ -444,10 +464,12 @@ function PageActionMenu({ readOnly }: PageActionMenuProps) {
         open={movePageModalOpened}
       />
 
-      <PageVerificationModal
+      <PdfExportModal
         pageId={page.id}
-        opened={verificationOpened}
-        onClose={closeVerificationModal}
+        pageTitle={page.title}
+        entitled
+        opened={pdfExportOpened}
+        onClose={closePdfExport}
       />
     </>
   );

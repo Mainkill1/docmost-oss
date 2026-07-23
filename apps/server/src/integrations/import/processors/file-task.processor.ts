@@ -42,8 +42,10 @@ export class FileTaskProcessor extends WorkerHost implements OnModuleDestroy {
   }
 
   private getPdfExportService() {
+    // Resolved lazily via ModuleRef (strict:false) to avoid a module-load
+    // cycle between the import/file-task area and core/pdf-export.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const PdfExportModule = require('./../../../ee/pdf-export/pdf-export.service');
+    const PdfExportModule = require('./../../../core/pdf-export/pdf-export.service');
     return this.moduleRef.get(PdfExportModule.PdfExportService, {
       strict: false,
     });

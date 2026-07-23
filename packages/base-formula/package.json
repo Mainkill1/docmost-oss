@@ -1,0 +1,28 @@
+{
+  "name": "@docmost/base-formula",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Placeholder for the Bases formula engine. The Bases (database) feature is not included in this build; this package keeps the workspace resolvable and buildable. A real formula engine ships with the Bases feature.",
+  "scripts": {
+    "build": "tsc --build",
+    "dev": "tsc --watch"
+  },
+  "main": "dist/index.server.js",
+  "module": "./dist/index.server.js",
+  "types": "dist/index.server.d.ts",
+  "exports": {
+    "./client": {
+      "types": "./dist/index.client.d.ts",
+      "default": "./src/index.client.ts"
+    },
+    "./server": {
+      "types": "./dist/index.server.d.ts",
+      "default": "./dist/index.server.js"
+    },
+    ".": {
+      "types": "./dist/index.server.d.ts",
+      "default": "./dist/index.server.js"
+    }
+  },
+  "dependencies": {}
+}

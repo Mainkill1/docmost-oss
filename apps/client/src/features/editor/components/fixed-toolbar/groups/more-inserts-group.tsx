@@ -32,9 +32,9 @@ import {
 } from "@/components/icons";
 import { useTranslation } from "react-i18next";
 import { insertBaseEmbedBlock } from "@/features/editor/components/base-embed/insert-base-embed";
-import { useHasFeature } from "@/ee/hooks/use-feature";
-import { Feature } from "@/ee/features";
-import { useUpgradeLabel } from "@/ee/hooks/use-upgrade-label";
+import { useHasFeature } from "@/lib/features";
+import { Feature } from "@/lib/features";
+import { useUpgradeLabel } from "@/lib/features";
 
 interface Props {
   editor: Editor;

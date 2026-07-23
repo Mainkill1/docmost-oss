@@ -1,4 +1,10 @@
-import { IAuthProvider } from "@/ee/security/types/security.types.ts";
+export interface IAuthProvider {
+  id: string;
+  name: string;
+  type: string;
+  isEnabled?: boolean;
+  allowSignup?: boolean;
+}
 
 export interface IWorkspace {
   id: string;

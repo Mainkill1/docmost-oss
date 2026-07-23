@@ -129,6 +129,31 @@ export class TokenService {
     return this.jwtService.sign(payload, { expiresIn: '60s' });
   }
 
+  /**
+   * Mints a short-lived, sessionless ACCESS token used ONLY inside the headless
+   * (Gotenberg/Chromium) browser while it captures a page for PDF export.
+   *
+   * It is handed to Gotenberg as an `authToken` cookie via `extraHttpHeaders`
+   * so that every subresource the render view pulls — page images, code-block
+   * assets, attachments served behind `JwtAuthGuard` — authenticates as the
+   * exporting user and appears in the captured PDF. It carries no `sessionId`,
+   * so it bypasses session lookup (JwtStrategy only checks sessions when a
+   * sessionId is present) and cannot outlive the render, expiring in minutes.
+   */
+  async generatePdfExportSubresourceToken(user: User): Promise<string> {
+    if (isUserDisabled(user)) {
+      throw new ForbiddenException();
+    }
+
+    const payload: JwtPayload = {
+      sub: user.id,
+      email: user.email,
+      workspaceId: user.workspaceId,
+      type: JwtType.ACCESS,
+    };
+    return this.jwtService.sign(payload, { expiresIn: '3m' });
+  }
+
   async generatePdfExportDownloadToken(
     fileTaskId: string,
     workspaceId: string,

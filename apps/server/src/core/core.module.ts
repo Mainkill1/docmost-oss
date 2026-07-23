@@ -15,6 +15,7 @@ import { SpaceModule } from './space/space.module';
 import { GroupModule } from './group/group.module';
 import { CaslModule } from './casl/casl.module';
 import { PageAccessModule } from './page/page-access/page-access.module';
+import { PagePermissionModule } from './page-permission/page-permission.module';
 import { DomainMiddleware } from '../common/middlewares/domain.middleware';
 import { AuditContextMiddleware } from '../common/middlewares/audit-context.middleware';
 import { ShareModule } from './share/share.module';
@@ -28,6 +29,7 @@ import { ApiV1Module } from './api-v1/api-v1.module';
 import { AuditLogModule } from './audit/audit.module';
 import { TemplateModule } from './template/template.module';
 import { PlaneModule } from './plane/plane.module';
+import { PdfExportModule } from './pdf-export/pdf-export.module';
 
 @Module({
   imports: [
@@ -43,6 +45,7 @@ import { PlaneModule } from './plane/plane.module';
     GroupModule,
     CaslModule,
     PageAccessModule,
+    PagePermissionModule,
     ShareModule,
     LabelModule,
     NotificationModule,
@@ -52,6 +55,7 @@ import { PlaneModule } from './plane/plane.module';
     AuditLogModule,
     TemplateModule,
     PlaneModule,
+    PdfExportModule,
   ],
 })
 export class CoreModule implements NestModule {

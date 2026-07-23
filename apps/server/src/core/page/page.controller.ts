@@ -55,6 +55,13 @@ import { getPageTitle } from '../../common/helpers';
 import { InjectKysely } from 'nestjs-kysely';
 import { KyselyDB } from '@docmost/db/types/kysely.types';
 import { buildPageVerificationInfo } from './services/page-verification-info';
+import { PageVerificationService } from './services/page-verification.service';
+import {
+  CreateVerificationDto,
+  RejectApprovalDto,
+  UpdateVerificationDto,
+  VerificationListDto,
+} from './dto/page-verification.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('pages')
@@ -67,6 +74,7 @@ export class PageController {
     private readonly pageAccessService: PageAccessService,
     private readonly backlinkService: BacklinkService,
     private readonly labelService: LabelService,
+    private readonly pageVerificationService: PageVerificationService,
     @InjectKysely() private readonly db: KyselyDB,
     @Inject(AUDIT_SERVICE) private readonly auditService: IAuditService,
   ) {}
@@ -112,6 +120,95 @@ export class PageController {
       user.id,
       canEdit,
     );
+  }
+
+  /** Load a page for a verification mutation; 404 mirrors verification-info. */
+  private async getVerificationPage(pageId: string): Promise<Page> {
+    const page = await this.pageRepo.findById(pageId);
+    if (!page || page.deletedAt) throw new NotFoundException('Page not found');
+    return page;
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('create-verification')
+  async createVerification(
+    @Body() dto: CreateVerificationDto,
+    @AuthUser() user: User,
+  ) {
+    const page = await this.getVerificationPage(dto.pageId);
+    // canManage: user must be able to edit the page.
+    await this.pageAccessService.validateCanEdit(page, user);
+    await this.pageVerificationService.create(page, user, dto);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('update-verification')
+  async updateVerification(
+    @Body() dto: UpdateVerificationDto,
+    @AuthUser() user: User,
+  ) {
+    const page = await this.getVerificationPage(dto.pageId);
+    await this.pageAccessService.validateCanEdit(page, user);
+    await this.pageVerificationService.update(page, dto);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('delete-verification')
+  async deleteVerification(@Body() dto: PageIdDto, @AuthUser() user: User) {
+    const page = await this.getVerificationPage(dto.pageId);
+    await this.pageAccessService.validateCanEdit(page, user);
+    await this.pageVerificationService.remove(page);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('verify')
+  async verifyPage(@Body() dto: PageIdDto, @AuthUser() user: User) {
+    const page = await this.getVerificationPage(dto.pageId);
+    // canVerify is verifier-membership; the service enforces it. Viewer access
+    // is the baseline prerequisite.
+    await this.pageAccessService.validateCanView(page, user);
+    await this.pageVerificationService.verify(page, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('submit-for-approval')
+  async submitForApproval(@Body() dto: PageIdDto, @AuthUser() user: User) {
+    const page = await this.getVerificationPage(dto.pageId);
+    // canSubmitForApproval == canEdit.
+    await this.pageAccessService.validateCanEdit(page, user);
+    await this.pageVerificationService.submitForApproval(page, user);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('reject-approval')
+  async rejectApproval(
+    @Body() dto: RejectApprovalDto,
+    @AuthUser() user: User,
+  ) {
+    const page = await this.getVerificationPage(dto.pageId);
+    await this.pageAccessService.validateCanView(page, user);
+    await this.pageVerificationService.rejectApproval(page, user, dto.comment);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('mark-obsolete')
+  async markObsolete(@Body() dto: PageIdDto, @AuthUser() user: User) {
+    const page = await this.getVerificationPage(dto.pageId);
+    // canMarkObsolete == canEdit.
+    await this.pageAccessService.validateCanEdit(page, user);
+    await this.pageVerificationService.markObsolete(page);
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('verifications')
+  async listVerifications(
+    @Body() dto: VerificationListDto,
+    @AuthUser() user: User,
+    @AuthWorkspace() workspace: Workspace,
+  ) {
+    // Read access is enforced inside the service by restricting to the spaces
+    // the caller belongs to (matching the search endpoint's space gate).
+    return this.pageVerificationService.list(user, workspace, dto);
   }
 
   @HttpCode(HttpStatus.OK)

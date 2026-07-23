@@ -51,7 +51,11 @@ import { IPageAttachment } from "@/features/attachments/services/page-attachment
 import { uploadFile } from "@/features/page/services/page-service";
 import { notifications } from "@mantine/notifications";
 import { useClipboard } from "@/hooks/use-clipboard";
-import { PageShareModal } from "@/ee/page-permission";
+import {
+  PageAccessPanel,
+  RestrictionStateBadge,
+  usePageRestrictionState,
+} from "@/features/page-permission";
 
 function fileUrl(file: IPageAttachment) {
   return getFileUrl(`/api/files/${file.id}/${encodeURIComponent(file.fileName)}`);
@@ -90,6 +94,8 @@ export default function PageFiles() {
   const [renameTarget, setRenameTarget] = useState<IPageAttachment | null>(null);
   const [renameValue, setRenameValue] = useState("");
   const [historyTarget, setHistoryTarget] = useState<IPageAttachment | null>(null);
+  const [shareOpened, setShareOpened] = useState(false);
+  const { isRestricted } = usePageRestrictionState(page?.id);
   const history = useAttachmentHistoryQuery(historyTarget?.id);
   const files = attachments.data?.items ?? [];
   const imageFiles = files.filter(isImageFile);
@@ -209,7 +215,15 @@ export default function PageFiles() {
                   <IconX size={20} />
                 </ActionIcon>
               </Tooltip>
-              <PageShareModal readOnly={!canEdit} />
+              <RestrictionStateBadge restricted={isRestricted}>
+                <Button
+                  variant="default"
+                  size="compact-sm"
+                  onClick={() => setShareOpened(true)}
+                >
+                  {t("Share")}
+                </Button>
+              </RestrictionStateBadge>
               {canEdit && (
                 <Button
                   leftSection={<IconUpload size={16} />}
@@ -385,6 +399,16 @@ export default function PageFiles() {
           )}
         </Stack>
       </Container>
+
+      <Modal
+        opened={shareOpened}
+        onClose={() => setShareOpened(false)}
+        title={t("Share")}
+        size={600}
+        closeButtonProps={{ "aria-label": t("Close") }}
+      >
+        <PageAccessPanel pageId={page?.id} />
+      </Modal>
 
       <Modal
         opened={!!renameTarget}

@@ -1,49 +1,22 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
+import { Injectable } from '@nestjs/common';
 import { Server, Socket } from 'socket.io';
 
+/**
+ * Bases (the Notion-style database feature) are deferred to a future release and
+ * the proprietary base module is not bundled in this build. This bridge is a
+ * no-op stub that preserves the public API consumed by WsGateway so the server
+ * compiles and runs without the base realtime service. Base websocket events are
+ * simply never recognised or handled.
+ */
 @Injectable()
 export class BaseRealtimeBridge {
-  private readonly logger = new Logger(BaseRealtimeBridge.name);
-  private resolved = false;
-  private svc: any = null;
+  setServer(_server: Server): void {}
 
-  constructor(private readonly moduleRef: ModuleRef) {}
-
-  protected loadServiceClass(): any {
-    try {
-      // eslint-disable-next-line @typescript-eslint/no-require-imports
-      return require('../ee/base/realtime/base-ws.service').BaseWsService;
-    } catch {
-      this.logger.debug(
-        'Base realtime requested but enterprise module not bundled in this build',
-      );
-      return null;
-    }
+  isBaseEvent(_data: any): boolean {
+    return false;
   }
 
-  private resolve(): any {
-    if (this.resolved) return this.svc;
-    this.resolved = true;
-    const ServiceClass = this.loadServiceClass();
-    if (!ServiceClass) return null;
-    this.svc = this.moduleRef.get(ServiceClass, { strict: false });
-    return this.svc;
-  }
+  async handleInbound(_client: Socket, _data: any): Promise<void> {}
 
-  setServer(server: Server): void {
-    this.resolve()?.setServer(server);
-  }
-
-  isBaseEvent(data: any): boolean {
-    return this.resolve()?.isBaseEvent(data) ?? false;
-  }
-
-  async handleInbound(client: Socket, data: any): Promise<void> {
-    await this.resolve()?.handleInbound(client, data);
-  }
-
-  async handleDisconnect(client: Socket): Promise<void> {
-    await this.resolve()?.handleDisconnect(client);
-  }
+  async handleDisconnect(_client: Socket): Promise<void> {}
 }

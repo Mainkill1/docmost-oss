@@ -1,4 +1,10 @@
-import { Navigate, Route, Routes } from "react-router-dom";
+import {
+  Navigate,
+  Route,
+  Routes,
+  useNavigate,
+  useParams,
+} from "react-router-dom";
 import { lazy, Suspense, useEffect } from "react";
 import { Error404 } from "@/components/ui/error-404.tsx";
 import {
@@ -7,9 +13,11 @@ import {
   isPlaneManagedAuth,
 } from "@/lib/config.ts";
 import { useTranslation } from "react-i18next";
-import { useRedirectToCloudSelect } from "@/ee/hooks/use-redirect-to-cloud-select.tsx";
+import { useRedirectToCloudSelect } from "@/hooks/use-redirect-to-cloud-select";
 import { useTrackOrigin } from "@/hooks/use-track-origin";
 import LocalUnavailable from "@/pages/local-unavailable";
+import { buildPageUrl } from "@/features/page/page.utils.ts";
+import type { IPage } from "@/features/page/types/page.types.ts";
 
 const AccountPreferences = lazy(
   () => import("@/pages/settings/account/account-preferences.tsx"),
@@ -17,7 +25,9 @@ const AccountPreferences = lazy(
 const AccountSettings = lazy(
   () => import("@/pages/settings/account/account-settings"),
 );
-const AuditLogs = lazy(() => import("@/ee/audit/pages/audit-logs"));
+const AuditLogs = lazy(() =>
+  import("@/features/audit").then((m) => ({ default: m.AuditLogPage })),
+);
 const FavoritesPage = lazy(() => import("@/pages/favorites/favorites-page"));
 const ForgotPassword = lazy(() => import("@/pages/auth/forgot-password.tsx"));
 const GroupInfo = lazy(() => import("./pages/settings/group/group-info"));
@@ -31,7 +41,9 @@ const Page = lazy(() => import("@/pages/page/page"));
 const PageFiles = lazy(() => import("@/pages/page/page-files"));
 const PageRedirect = lazy(() => import("@/pages/page/page-redirect.tsx"));
 const PasswordReset = lazy(() => import("./pages/auth/password-reset"));
-const PdfRenderPage = lazy(() => import("@/ee/pdf-export/pdf-render-page.tsx"));
+const PdfRenderPage = lazy(
+  () => import("@/features/pdf-export/components/pdf-render-view.tsx"),
+);
 const SetupWorkspace = lazy(() => import("@/pages/auth/setup-workspace.tsx"));
 const ShareLayout = lazy(
   () => import("@/features/share/components/share-layout.tsx"),
@@ -43,25 +55,27 @@ const SpaceHome = lazy(() => import("@/pages/space/space-home.tsx"));
 const Spaces = lazy(() => import("@/pages/settings/space/spaces.tsx"));
 const SpacesPage = lazy(() => import("@/pages/spaces/spaces.tsx"));
 const SpaceTrash = lazy(() => import("@/pages/space/space-trash.tsx"));
-const TemplateEditor = lazy(
-  () => import("@/ee/template/pages/template-editor"),
+const TemplateEditor = lazy(() =>
+  import("@/features/template").then((m) => ({ default: m.TemplateEditor })),
 );
-const TemplateList = lazy(() => import("@/ee/template/pages/template-list"));
-const UserApiKeys = lazy(() => import("@/ee/api-key/pages/user-api-keys"));
+const TemplateGallery = lazy(() =>
+  import("@/features/template").then((m) => ({ default: m.TemplateGallery })),
+);
+const UserApiKeys = lazy(() =>
+  import("@/features/api-key").then((m) => ({ default: m.AccountApiKeys })),
+);
 const WorkspaceMembers = lazy(
   () => import("@/pages/settings/workspace/workspace-members"),
 );
 const WorkspaceSettings = lazy(
   () => import("@/pages/settings/workspace/workspace-settings"),
 );
-const MfaChallengePage = lazy(() =>
-  import("@/ee/mfa/pages/mfa-challenge-page").then((module) => ({
-    default: module.MfaChallengePage,
-  })),
+const WorkspaceApiKeys = lazy(() =>
+  import("@/features/api-key").then((m) => ({ default: m.WorkspaceApiKeys })),
 );
-const MfaSetupRequiredPage = lazy(() =>
-  import("@/ee/mfa/pages/mfa-setup-required-page").then((module) => ({
-    default: module.MfaSetupRequiredPage,
+const VerifiedPagesList = lazy(() =>
+  import("@/features/page-verification").then((m) => ({
+    default: m.VerifiedPagesList,
   })),
 );
 
@@ -70,6 +84,29 @@ function RouteFallback() {
     <div className="flex min-h-screen items-center justify-center bg-gray-0 text-sm text-gray-6 dark:bg-dark-8 dark:text-dark-2">
       Loading wiki…
     </div>
+  );
+}
+
+function TemplateGalleryRoute() {
+  const navigate = useNavigate();
+  return (
+    <TemplateGallery
+      onNavigateToEditor={(templateId) => navigate(`/templates/${templateId}`)}
+      onNavigateToPage={(page: IPage) =>
+        navigate(buildPageUrl(page.space?.slug, page.slugId, page.title))
+      }
+    />
+  );
+}
+
+function TemplateEditorRoute() {
+  const navigate = useNavigate();
+  const { templateId } = useParams();
+  return (
+    <TemplateEditor
+      templateId={templateId ?? ""}
+      onBack={() => navigate("/templates")}
+    />
   );
 }
 
@@ -132,7 +169,7 @@ export default function App() {
               isPlaneManagedAuth() ? (
                 <PlaneManagedAuthRedirect />
               ) : (
-                <MfaChallengePage />
+                <LocalUnavailable feature="MFA" />
               )
             }
           />
@@ -142,7 +179,7 @@ export default function App() {
               isPlaneManagedAuth() ? (
                 <PlaneManagedAuthRedirect />
               ) : (
-                <MfaSetupRequiredPage />
+                <LocalUnavailable feature="MFA" />
               )
             }
           />
@@ -208,10 +245,10 @@ export default function App() {
             <Route path={"/spaces"} element={<SpacesPage />} />
             <Route path={"/favorites"} element={<FavoritesPage />} />
             <Route path={"/labels/:labelName"} element={<LabelPage />} />
-            <Route path={"/templates"} element={<TemplateList />} />
+            <Route path={"/templates"} element={<TemplateGalleryRoute />} />
             <Route
               path={"/templates/:templateId"}
-              element={<TemplateEditor />}
+              element={<TemplateEditorRoute />}
             />
             <Route path={"/s/:spaceSlug"} element={<SpaceHome />} />
             <Route path={"/s/:spaceSlug/trash"} element={<SpaceTrash />} />
@@ -235,12 +272,7 @@ export default function App() {
               <Route path={"account/api-keys"} element={<UserApiKeys />} />
               <Route path={"workspace"} element={<WorkspaceSettings />} />
               <Route path={"members"} element={<WorkspaceMembers />} />
-              <Route
-                path={"api-keys"}
-                element={
-                  <LocalUnavailable feature="Workspace API management" />
-                }
-              />
+              <Route path={"api-keys"} element={<WorkspaceApiKeys />} />
               <Route path={"groups"} element={<Groups />} />
               <Route path={"groups/:groupId"} element={<GroupInfo />} />
               <Route path={"spaces"} element={<Spaces />} />
@@ -258,10 +290,7 @@ export default function App() {
                 element={<LocalUnavailable feature="MCP settings" />}
               />
               <Route path={"audit"} element={<AuditLogs />} />
-              <Route
-                path={"verifications"}
-                element={<LocalUnavailable feature="Verified pages" />}
-              />
+              <Route path={"verifications"} element={<VerifiedPagesList />} />
               {!isCloud() && (
                 <Route
                   path={"license"}

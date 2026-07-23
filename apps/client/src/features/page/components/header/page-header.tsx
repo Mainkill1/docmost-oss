@@ -5,8 +5,7 @@ import Breadcrumb from "@/features/page/components/breadcrumbs/breadcrumb.tsx";
 import { useParams } from "react-router-dom";
 import { extractPageSlugId } from "@/lib";
 import { usePageQuery } from "@/features/page/queries/page-query";
-import { usePageVerificationInfoQuery } from "@/ee/page-verification/queries/page-verification-query";
-import { getStatusColor, getStatusLabel } from "@/ee/page-verification/components/verification-status";
+import { useVerificationInfo, getStatusMeta } from "@/features/page-verification";
 import { useTranslation } from "react-i18next";
 import { useTimeAgo } from "@/hooks/use-time-ago";
 import { useEmbedMode } from "@/features/embed/hooks/use-embed-mode";
@@ -20,12 +19,15 @@ export default function PageHeader({ readOnly }: Props) {
   const { pageSlug } = useParams();
   const pageId = extractPageSlugId(pageSlug);
   const { data: page } = usePageQuery({ pageId });
-  const { data: verificationInfo } = usePageVerificationInfoQuery(page?.id);
+  const { data: verificationInfo } = useVerificationInfo(page?.id);
   const updatedAgo = useTimeAgo(page?.updatedAt);
   const reviewedAgo = useTimeAgo(verificationInfo?.verifiedAt ?? undefined);
   const verificationStatus = verificationInfo?.status ?? "none";
-  const verificationColor = getStatusColor(verificationStatus).split(".")[0];
-  const verificationLabel = getStatusLabel(verificationStatus, t);
+  const verificationMeta = getStatusMeta(verificationStatus);
+  const verificationColor = verificationMeta.header;
+  const verificationLabel = verificationMeta.labelKey
+    ? t(verificationMeta.labelKey)
+    : "";
 
   return (
     <div className={classes.header} data-page-header="true">

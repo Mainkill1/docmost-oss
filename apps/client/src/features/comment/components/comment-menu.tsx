@@ -8,9 +8,9 @@ import {
 } from "@tabler/icons-react";
 import { modals } from "@mantine/modals";
 import { useTranslation } from "react-i18next";
-import { useHasFeature } from "@/ee/hooks/use-feature";
-import { Feature } from "@/ee/features";
-import { useUpgradeLabel } from "@/ee/hooks/use-upgrade-label";
+import { useHasFeature } from "@/lib/features";
+import { Feature } from "@/lib/features";
+import { useUpgradeLabel } from "@/lib/features";
 
 type CommentMenuProps = {
   onEditComment: () => void;

@@ -5,17 +5,16 @@ import {
   IconChevronDown,
   IconLogout,
   IconSettings,
-  IconSwitchHorizontal,
   IconUser,
   IconUserCircle,
   IconUsers,
 } from "@tabler/icons-react";
 import { useDisclosure } from "@mantine/hooks";
-import { getPlaneReturnUrl, getSpaceUrl } from "@/lib/config.ts";
-import { useHasFeature } from "@/ee/hooks/use-feature";
-import { Feature } from "@/ee/features";
-import { usePersonalSpaceQuery } from "@/ee/personal-space/queries/personal-space-query";
-import CreatePersonalSpaceModal from "@/ee/personal-space/components/create-personal-space-modal";
+import { getSpaceUrl } from "@/lib/config.ts";
+import { useHasFeature } from "@/lib/features";
+import { Feature } from "@/lib/features";
+import { usePersonalSpaceQuery } from "@/features/personal-space/queries/personal-space-query.ts";
+import CreatePersonalSpaceModal from "@/features/personal-space/components/create-personal-space-modal.tsx";
 import { useAtom } from "jotai";
 import { currentUserAtom } from "@/features/user/atoms/current-user-atom.ts";
 import { Link } from "react-router-dom";
@@ -125,22 +124,30 @@ export default function TopMenu() {
           </Menu.Item>
 
           {personalSpace ? (
-            <Menu.Item
-              component={Link}
-              to={getSpaceUrl(personalSpace.slug)}
-              leftSection={<IconUser size={16} />}
-            >
-              {t("Personal space")}
-            </Menu.Item>
+            <>
+              <Menu.Divider />
+              <Menu.Label>{t("Yours")}</Menu.Label>
+              <Menu.Item
+                component={Link}
+                to={getSpaceUrl(personalSpace.slug)}
+                leftSection={<IconUser size={16} />}
+              >
+                {t("Personal space")}
+              </Menu.Item>
+            </>
           ) : (
             hasPersonalSpaces &&
             settingEnabled && (
-              <Menu.Item
-                onClick={openCreate}
-                leftSection={<IconUser size={16} />}
-              >
-                {t("Create personal space")}
-              </Menu.Item>
+              <>
+                <Menu.Divider />
+                <Menu.Label>{t("Yours")}</Menu.Label>
+                <Menu.Item
+                  onClick={openCreate}
+                  leftSection={<IconUser size={16} />}
+                >
+                  {t("Create personal space")}
+                </Menu.Item>
+              </>
             )
           )}
 
@@ -157,14 +164,6 @@ export default function TopMenu() {
           </Menu.Sub>
 
           <Menu.Divider />
-
-          <Menu.Item
-            component="a"
-            href={getPlaneReturnUrl()}
-            leftSection={<IconSwitchHorizontal size={16} />}
-          >
-            {t("Open Plane")}
-          </Menu.Item>
 
           <Menu.Item onClick={logout} leftSection={<IconLogout size={16} />}>
             {t("Logout")}

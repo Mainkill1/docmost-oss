@@ -30,7 +30,9 @@ import classes from "./space-sidebar.module.css";
 import React from "react";
 import { useAtom } from "jotai";
 import { useTreeMutation } from "@/features/page/tree/hooks/use-tree-mutation.ts";
-import { Link, useLocation, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { buildPageUrl } from "@/features/page/page.utils.ts";
+import type { IPage } from "@/features/page/types/page.types.ts";
 import clsx from "clsx";
 import { useDisclosure } from "@mantine/hooks";
 import SpaceSettingsModal from "@/features/space/components/settings-modal.tsx";
@@ -54,10 +56,10 @@ import {
 import { mobileSidebarAtom } from "@/components/layouts/global/hooks/atoms/sidebar-atom.ts";
 import { useToggleSidebar } from "@/components/layouts/global/hooks/hooks/use-toggle-sidebar.ts";
 import { searchSpotlight } from "@/features/search/constants";
-import TemplatePickerModal from "@/ee/template/components/template-picker-modal";
-import { useHasFeature } from "@/ee/hooks/use-feature";
-import { useUpgradeLabel } from "@/ee/hooks/use-upgrade-label";
-import { Feature } from "@/ee/features";
+import { TemplatePickerModal } from "@/features/template";
+import { useHasFeature } from "@/lib/features";
+import { useUpgradeLabel } from "@/lib/features";
+import { Feature } from "@/lib/features";
 import { ErrorBoundary } from "react-error-boundary";
 import { useEmbedMode } from "@/features/embed/hooks/use-embed-mode";
 
@@ -254,6 +256,7 @@ function SpaceMenu({
 }: SpaceMenuProps) {
   const { t } = useTranslation();
   const { spaceSlug } = useParams();
+  const navigate = useNavigate();
   const [importOpened, { open: openImportModal, close: closeImportModal }] =
     useDisclosure(false);
   const [exportOpened, { open: openExportModal, close: closeExportModal }] =
@@ -415,7 +418,11 @@ function SpaceMenu({
           <TemplatePickerModal
             opened={templatePickerOpened}
             onClose={closeTemplatePicker}
-            initialSpaceId={spaceId}
+            spaceId={spaceId}
+            onNavigateToPage={(page: IPage) =>
+              navigate(buildPageUrl(page.space?.slug, page.slugId, page.title))
+            }
+            onBrowseAll={() => navigate("/templates")}
           />
         </ErrorBoundary>
       )}

@@ -1,6 +1,6 @@
 import React from "react";
-import { MfaSettings } from "@/ee/mfa";
+import LocalUnavailable from "@/pages/local-unavailable";
 
 export function AccountMfaSection() {
-  return <MfaSettings />;
+  return <LocalUnavailable feature="MFA" />;
 }

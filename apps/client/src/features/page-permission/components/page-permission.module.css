@@ -1,0 +1,17 @@
+.membersScroll {
+  max-height: 260px;
+  overflow-y: auto;
+}
+
+.memberRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--mantine-spacing-sm);
+  padding-block: 6px;
+}
+
+.sentinel {
+  height: 1px;
+  width: 100%;
+}

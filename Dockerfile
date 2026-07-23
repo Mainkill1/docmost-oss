@@ -10,7 +10,11 @@ WORKDIR /app
 COPY . .
 
 RUN pnpm install --frozen-lockfile
-RUN pnpm build
+# NX_DAEMON=false forces a fresh in-process project graph (the daemon can
+# intermittently drop the composite base-formula package from run-many); the
+# explicit filter build is a belt-and-suspenders guarantee its dist exists.
+RUN NX_DAEMON=false pnpm build \
+ && pnpm --filter "@docmost/base-formula" build
 
 FROM base AS installer
 

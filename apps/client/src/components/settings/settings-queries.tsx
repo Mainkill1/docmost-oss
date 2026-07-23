@@ -1,19 +1,12 @@
 import { queryClient } from "@/main.tsx";
-import {
-  getBilling,
-  getBillingPlans,
-} from "@/ee/billing/services/billing-service.ts";
 import { getSpaces } from "@/features/space/services/space-service.ts";
 import { getGroups } from "@/features/group/services/group-service.ts";
 import { QueryParams } from "@/lib/types.ts";
 import { getWorkspaceMembers } from "@/features/workspace/services/workspace-service.ts";
-import { getLicenseInfo } from "@/ee/licence/services/license-service.ts";
-import { getSsoProviders } from "@/ee/security/services/security-service.ts";
 import { getShares } from "@/features/share/services/share-service.ts";
-import { getApiKeys } from "@/ee/api-key";
-import { getAuditLogs } from "@/ee/audit/services/audit-service";
-import { getVerificationList } from "@/ee/page-verification/services/page-verification-service";
-import { getScimTokens } from "@/ee/scim/services/scim-token-service";
+import { listApiKeys } from "@/features/api-key";
+import { getAuditLogs } from "@/features/audit";
+import { fetchVerificationList } from "@/features/page-verification/api/page-verification-service";
 
 export const prefetchWorkspaceMembers = () => {
   const params: QueryParams = { limit: 100, query: "" };
@@ -37,31 +30,11 @@ export const prefetchGroups = () => {
   });
 };
 
-export const prefetchBilling = () => {
-  queryClient.prefetchQuery({
-    queryKey: ["billing"],
-    queryFn: () => getBilling(),
-  });
+// Billing is a commercial feature not available in this self-hosted OSS build.
+export const prefetchBilling = () => {};
 
-  queryClient.prefetchQuery({
-    queryKey: ["billing-plans"],
-    queryFn: () => getBillingPlans(),
-  });
-};
-
-export const prefetchLicense = () => {
-  queryClient.prefetchQuery({
-    queryKey: ["license"],
-    queryFn: () => getLicenseInfo(),
-  });
-};
-
-export const prefetchSsoProviders = () => {
-  queryClient.prefetchQuery({
-    queryKey: ["sso-providers"],
-    queryFn: () => getSsoProviders(),
-  });
-};
+// Licensing is a commercial feature not available in this self-hosted OSS build.
+export const prefetchLicense = () => {};
 
 export const prefetchShares = () => {
   queryClient.prefetchQuery({
@@ -73,14 +46,14 @@ export const prefetchShares = () => {
 export const prefetchApiKeys = () => {
   queryClient.prefetchQuery({
     queryKey: ["api-key-list", {}],
-    queryFn: () => getApiKeys({}),
+    queryFn: () => listApiKeys({}),
   });
 };
 
 export const prefetchApiKeyManagement = () => {
   queryClient.prefetchQuery({
     queryKey: ["api-key-list", { adminView: true }],
-    queryFn: () => getApiKeys({ adminView: true }),
+    queryFn: () => listApiKeys({}),
   });
 };
 
@@ -96,13 +69,6 @@ export const prefetchVerifiedPages = () => {
   const params = { limit: 50 };
   queryClient.prefetchQuery({
     queryKey: ["verification-list", params],
-    queryFn: () => getVerificationList(params),
-  });
-};
-
-export const prefetchScimTokens = () => {
-  queryClient.prefetchQuery({
-    queryKey: ["scim-token-list", { cursor: undefined }],
-    queryFn: () => getScimTokens({}),
+    queryFn: () => fetchVerificationList(params),
   });
 };
