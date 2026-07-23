@@ -1,0 +1,71 @@
+.browser {
+  border: 1px solid var(--docmost-glass-border);
+  border-radius: 8px;
+  background: var(--docmost-glass-surface-muted);
+  backdrop-filter: var(--docmost-glass-filter);
+  -webkit-backdrop-filter: var(--docmost-glass-filter);
+  overflow: hidden;
+}
+
+.browserSelected {
+  border-color: var(--mantine-primary-color-filled);
+  box-shadow: 0 0 0 1px var(--mantine-primary-color-filled);
+}
+
+.header {
+  padding: 10px 12px;
+  color: var(--docmost-text);
+  background: var(--docmost-glass-surface-muted);
+  border-bottom: 1px solid var(--docmost-glass-border);
+}
+
+.list {
+  padding: 4px 0;
+  background: var(--docmost-glass-surface);
+}
+
+.fileRow {
+  min-height: 40px;
+  padding: 7px 12px;
+  border-bottom: 1px solid var(--docmost-glass-border);
+}
+
+.fileRow:last-child {
+  border-bottom: 0;
+}
+
+.fileMain {
+  min-width: 0;
+  flex: 1;
+}
+
+.fileName {
+  color: var(--docmost-link);
+  text-decoration: none;
+}
+
+.fileName:hover {
+  text-decoration: underline;
+}
+
+.meta {
+  min-width: 0;
+}
+
+.empty {
+  padding: 24px 12px;
+  text-align: center;
+  background: var(--docmost-glass-surface);
+}
+
+.settings {
+  padding: 4px;
+}
+
+.filterBadge {
+  max-width: 180px;
+}
+
+.collapsedHeader {
+  border-bottom: 0;
+}

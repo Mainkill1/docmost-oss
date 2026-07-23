@@ -1,0 +1,50 @@
+services:
+  docmost:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: docmost-local:latest
+    depends_on:
+      - db
+      - redis
+    env_file:
+      - .env
+    environment:
+      APP_URL: ${APP_URL}
+      APP_SECRET: ${APP_SECRET}
+      DATABASE_URL: postgresql://docmost:${POSTGRES_PASSWORD}@db:5432/docmost?schema=public
+      REDIS_URL: redis://redis:6379
+      LOCAL_INTEGRATION_SECRET: ${LOCAL_INTEGRATION_SECRET}
+      PLANE_ENABLED: ${PLANE_ENABLED:-true}
+      PLANE_URL: ${PLANE_URL:-http://host.docker.internal:3002}
+      PLANE_PUBLIC_URL: ${PLANE_PUBLIC_URL:-http://127.0.0.1:3002}
+      PLANE_DEFAULT_WORKSPACE: ${PLANE_DEFAULT_WORKSPACE:-}
+      IFRAME_EMBED_ALLOWED: ${IFRAME_EMBED_ALLOWED:-true}
+      IFRAME_ALLOWED_ORIGINS: ${IFRAME_ALLOWED_ORIGINS:-http://127.0.0.1:3002}
+    ports:
+      - "${DOCMOST_BIND:-127.0.0.1}:${PORT:-3000}:3000"
+    restart: unless-stopped
+    volumes:
+      - docmost:/app/data/storage
+
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: docmost
+      POSTGRES_USER: docmost
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    restart: unless-stopped
+    volumes:
+      - db_data:/var/lib/postgresql
+
+  redis:
+    image: redis:8
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    restart: unless-stopped
+    volumes:
+      - redis_data:/data
+
+volumes:
+  docmost:
+  db_data:
+  redis_data:

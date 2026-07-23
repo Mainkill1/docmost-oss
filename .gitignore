@@ -1,0 +1,59 @@
+.env
+.env.dev
+.env.prod
+data
+# compiled output
+dist
+/node_modules
+
+# Logs
+logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+lerna-debug.log*
+
+# OS
+.DS_Store
+
+# Tests
+/coverage
+/.nyc_output
+
+# IDEs and editors
+/.idea
+.project
+.classpath
+.c9/
+*.launch
+.settings/
+*.sublime-workspace
+
+# IDE - VSCode
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+
+.nx
+.nx/installation
+.nx/cache
+
+# --- Clean-room reimplementation guard ---
+# apps/*/src/ee holds VERBATIM upstream Docmost Enterprise Edition code, under the
+# Docmost Enterprise License (redistribution forbidden). Kept on disk so the app
+# builds during the transition, but NEVER committed. Clean-room-reimplemented files
+# are force-added (git add -f) individually as they are written from spec.
+/apps/client/src/ee/
+/apps/server/src/ee/
+
+# Local verification scaffolding (not for publication)
+.env.independent
+docker-compose.independent.yml
+
+# More verbatim upstream EE code — excluded from history, kept on disk to build:
+/packages/base-formula/
+/packages/ee/

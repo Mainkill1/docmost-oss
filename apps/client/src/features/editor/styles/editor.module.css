@@ -1,0 +1,82 @@
+.editor {
+  height: 100%;
+  min-height: calc(100dvh - var(--app-shell-header-height, 45px) - 96px);
+  padding: 8px 0;
+  margin: 48px auto;
+
+  @media print {
+    padding: 0;
+    margin: 0;
+    min-height: 0;
+  }
+}
+
+.pageDocumentSurface {
+  width: 100%;
+  padding: 1.25rem 0 2rem;
+  border: 1px solid var(--docmost-glass-border);
+  border-radius: 10px;
+  color: var(--docmost-text);
+  background: var(--docmost-glass-surface-strong);
+  box-shadow: var(--docmost-shadow);
+  backdrop-filter: var(--docmost-glass-filter);
+  -webkit-backdrop-filter: var(--docmost-glass-filter);
+  overflow: visible;
+
+  :global(.page-title > .ProseMirror),
+  :global(.page-editor-body .ProseMirror) {
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  :global(.page-title .ProseMirror h1) {
+    margin-bottom: 0.2em;
+  }
+
+  @media print {
+    padding: 0;
+    border: 0;
+    background: white;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+.byline {
+  min-height: 38px;
+  margin: 0 3rem 0.85rem;
+  padding: 0.55rem 0.75rem;
+  border: 0;
+  border-left: 2px solid var(--docmost-accent);
+  border-radius: 6px;
+  color: var(--docmost-text-muted);
+  background: var(--docmost-glass-surface-muted);
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+
+  :global(.mantine-Text-root),
+  :global(.mantine-ActionIcon-root) {
+    color: var(--docmost-text-muted);
+  }
+
+  @media (max-width: $mantine-breakpoint-sm) {
+    margin-right: 1rem;
+    margin-left: 1rem;
+  }
+
+  @media print {
+    margin: 0 0 0.75rem;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}

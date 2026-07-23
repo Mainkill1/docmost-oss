@@ -1,0 +1,20 @@
+.reference {
+  border: 1px solid var(--mantine-color-gray-3);
+  border-radius: 6px;
+  padding: 10px 12px;
+  background: light-dark(var(--mantine-color-white), var(--mantine-color-dark-7));
+  color: var(--mantine-color-text);
+}
+
+.referenceSelected {
+  border-color: var(--mantine-color-blue-5);
+  box-shadow: 0 0 0 1px var(--mantine-color-blue-5);
+}
+
+.title {
+  min-width: 0;
+}
+
+.meta {
+  color: var(--mantine-color-dimmed);
+}

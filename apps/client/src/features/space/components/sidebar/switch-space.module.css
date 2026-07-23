@@ -1,0 +1,5 @@
+.spaceName {
+  width: 100%;
+  padding: var(--mantine-spacing-sm);
+  color: var(--docmost-nav-strong);
+}

@@ -1,0 +1,35 @@
+.pageMentionLink {
+  color: var(--docmost-link) !important;
+}
+.pageMentionText {
+  border-bottom: 0.05em solid var(--docmost-border);
+}
+
+.userMention {
+  background-color: var(--docmost-accent-soft);
+  color: var(--docmost-text);
+  font-weight: 500;
+  border-radius: 0.4rem;
+  box-decoration-break: clone;
+  padding: 0.1rem 0.3rem;
+  cursor: pointer;
+  &::after {
+    content: "\200B";
+  }
+}
+
+.menuBtn {
+  width: 100%;
+  padding: 6px 4px;
+  margin-bottom: 1px;
+  color: var(--docmost-text);
+  border-radius: var(--mantine-radius-sm);
+
+  &:hover {
+    background: var(--docmost-nav-hover);
+  }
+}
+
+.selectedItem {
+  background: var(--docmost-nav-active);
+}

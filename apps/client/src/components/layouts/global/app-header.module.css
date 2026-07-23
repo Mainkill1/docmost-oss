@@ -1,0 +1,40 @@
+.header {
+  height: 100%;
+  margin-bottom: rem(120px);
+  background: var(--docmost-header-surface);
+  border-bottom: rem(1px) solid var(--docmost-shell-border);
+  padding-left: var(--mantine-spacing-md);
+  padding-right: var(--mantine-spacing-md);
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.brandIcon {
+  display: flex;
+  align-items: center;
+}
+
+.link {
+  display: block;
+  line-height: 1;
+  padding: rem(8px) rem(12px);
+  border-radius: var(--mantine-radius-sm);
+  text-decoration: none;
+  color: var(--docmost-nav-text);
+  font-size: var(--mantine-font-size-sm);
+  font-weight: 500;
+  user-select: none;
+  white-space: nowrap;
+  flex-shrink: 0;
+
+  @mixin hover {
+    background-color: var(--docmost-nav-hover);
+    color: var(--docmost-nav-strong);
+  }
+}

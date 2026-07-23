@@ -1,0 +1,35 @@
+.selectInput {
+  height: 25px;
+  min-height: 25px;
+}
+
+.error {
+  color: light-dark(var(--mantine-color-red-8), var(--mantine-color-red-5));
+  background-color: var(--docmost-code-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mermaid {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.menuGroup {
+  @media print {
+    display: none;
+  }
+}
+
+.collapsedSummary {
+  margin: 4px;
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-md);
+  min-height: 38px;
+  border-radius: var(--mantine-radius-default);
+  font-family: "JetBrainsMono", var(--mantine-font-family-monospace);
+  color: var(--docmost-code-text);
+  background-color: var(--docmost-code-bg);
+  border: 1px solid var(--docmost-code-border);
+}

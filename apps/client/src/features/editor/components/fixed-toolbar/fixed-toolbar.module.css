@@ -1,0 +1,64 @@
+.fixedToolbar {
+  position: fixed;
+  top: calc(var(--app-shell-header-offset, 0rem) + 45px);
+  inset-inline-start: var(--app-shell-navbar-offset, 0rem);
+  inset-inline-end: var(--app-shell-aside-offset, 0rem);
+  z-index: 99;
+  display: flex;
+  align-items: center;
+  background: var(--docmost-header-surface);
+  border-bottom: 1px solid var(--docmost-glass-border);
+  backdrop-filter: var(--docmost-glass-filter);
+  -webkit-backdrop-filter: var(--docmost-glass-filter);
+  overflow-x: auto;
+}
+
+.fixedToolbar::-webkit-scrollbar {
+  height: 2px;
+}
+
+.fixedToolbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.fixedToolbar::-webkit-scrollbar-thumb {
+  background: var(--docmost-border);
+  border-radius: 1px;
+}
+
+.inner {
+  display: flex;
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 4px;
+  padding: 4px 8px;
+  margin-inline: auto;
+}
+
+.inner > * {
+  flex-shrink: 0;
+}
+
+.spacer {
+  height: 45px;
+}
+
+.divider {
+  flex-shrink: 0;
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--docmost-border);
+}
+
+.active,
+.active:hover {
+  color: var(--mantine-color-blue-6);
+  background-color: var(--docmost-accent-soft);
+}
+
+@media print {
+  .fixedToolbar {
+    display: none;
+  }
+}

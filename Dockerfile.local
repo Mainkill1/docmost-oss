@@ -1,0 +1,19 @@
+FROM docmost/docmost:latest
+
+USER root
+RUN rm -rf /app/apps/server/dist/ee
+USER node
+
+COPY --chown=node:node apps/server/dist /app/apps/server/dist
+COPY --chown=node:node apps/client/dist /app/apps/client/dist
+COPY --chown=node:node apps/client/package.json /app/apps/client/package.json
+COPY --chown=node:node apps/server/package.json /app/apps/server/package.json
+COPY --chown=node:node packages/editor-ext/dist /app/packages/editor-ext/dist
+COPY --chown=node:node packages/editor-ext/package.json /app/packages/editor-ext/package.json
+COPY --chown=node:node packages/base-formula/dist /app/packages/base-formula/dist
+COPY --chown=node:node packages/base-formula/package.json /app/packages/base-formula/package.json
+COPY --chown=node:node package.json pnpm-lock.yaml pnpm-workspace.yaml /app/
+COPY --chown=node:node .npmrc /app/.npmrc
+COPY --chown=node:node patches /app/patches
+
+RUN pnpm install --frozen-lockfile --prod

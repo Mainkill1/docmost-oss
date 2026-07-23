@@ -1,0 +1,103 @@
+.navbar {
+  height: 100%;
+  width: 100%;
+  padding: var(--mantine-spacing-md);
+  display: flex;
+  flex-direction: column;
+}
+
+.section {
+  padding-bottom: var(--mantine-spacing-xs);
+}
+
+.link {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--docmost-nav-text);
+  padding-left: var(--mantine-spacing-xs);
+  min-height: 30px;
+  border-radius: var(--mantine-radius-sm);
+  font-weight: 500;
+  user-select: none;
+
+  @mixin hover {
+    background-color: var(--docmost-nav-hover);
+    color: var(--docmost-nav-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+
+  &[data-active] {
+    &,
+    & :hover {
+      background-color: var(--docmost-nav-active);
+      color: var(--docmost-nav-strong);
+    }
+  }
+
+  &[data-disabled] {
+    cursor: not-allowed;
+    opacity: 0.5;
+
+    @mixin hover {
+      background-color: transparent;
+      color: var(--docmost-nav-text);
+    }
+  }
+}
+
+.linkIcon {
+  color: var(--docmost-nav-icon);
+  margin-right: var(--mantine-spacing-sm);
+  width: rem(16px);
+  height: rem(16px);
+}
+
+.sectionHeader {
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.bottomSection {
+  padding-top: var(--mantine-spacing-xs);
+  border-top: rem(1px) solid var(--docmost-shell-border);
+}
+
+.spaceItem {
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-sm);
+  text-decoration: none;
+  font-size: var(--mantine-font-size-sm);
+  color: var(--docmost-nav-text);
+  padding-left: var(--mantine-spacing-xs);
+  min-height: 30px;
+  border-radius: var(--mantine-radius-sm);
+  font-weight: 500;
+  user-select: none;
+
+  @mixin hover {
+    background-color: var(--docmost-nav-hover);
+    color: var(--docmost-nav-strong);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mantine-primary-color-filled);
+    outline-offset: 2px;
+  }
+}

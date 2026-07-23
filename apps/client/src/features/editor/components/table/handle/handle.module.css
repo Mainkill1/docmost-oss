@@ -1,0 +1,88 @@
+.handle {
+  position: absolute;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--docmost-text-muted);
+  background: var(--docmost-glass-surface-strong);
+  border: 1px solid var(--docmost-glass-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  backdrop-filter: var(--docmost-glass-filter);
+  -webkit-backdrop-filter: var(--docmost-glass-filter);
+  cursor: grab;
+  padding: 0;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.handle:hover {
+  background: var(--docmost-nav-hover);
+  color: var(--docmost-text);
+}
+
+.handle:active {
+  cursor: grabbing;
+}
+
+.columnHandle {
+  width: 28px;
+  height: 16px;
+}
+
+.columnHandle svg {
+  transform: rotate(90deg);
+}
+
+.rowHandle {
+  width: 16px;
+  height: 28px;
+}
+
+@media (max-width: 600px) {
+  .handle {
+    display: none;
+  }
+}
+
+.cellChevron {
+  position: absolute;
+  z-index: 50;
+  width: 18px;
+  height: 18px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--docmost-text);
+  background: var(--docmost-glass-surface-muted);
+  border: 1px solid var(--docmost-glass-border);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+  backdrop-filter: var(--docmost-glass-filter);
+  -webkit-backdrop-filter: var(--docmost-glass-filter);
+  cursor: pointer;
+  padding: 0;
+  transition:
+    background-color 120ms ease,
+    color 120ms ease;
+}
+
+.cellChevron:hover {
+  background: var(--docmost-nav-hover);
+  color: var(--docmost-nav-strong);
+}
+
+@media (max-width: 600px) {
+  .cellChevron {
+    display: none;
+  }
+}
+
+@media print {
+  .handle,
+  .cellChevron {
+    display: none !important;
+  }
+}
