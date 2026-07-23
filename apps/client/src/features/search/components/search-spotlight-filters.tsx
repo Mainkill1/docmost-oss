@@ -104,31 +104,6 @@ export function SearchSpotlightFilters({
 
   return (
     <div className={classes.filtersContainer}>
-      {workspace?.settings?.ai?.search === true && (
-        <div
-          style={{
-            display: "flex",
-            alignItems: "center",
-            height: "32px",
-            paddingLeft: "8px",
-            paddingRight: "8px",
-          }}
-        >
-          <Switch
-            checked={isAiMode}
-            onChange={(event) => onAskClick()}
-            label={t("AI Answers")}
-            size="sm"
-            color="blue"
-            labelPosition="left"
-            styles={{
-              root: { display: "flex", alignItems: "center" },
-              label: { paddingRight: "8px", fontSize: "13px", fontWeight: 500 },
-            }}
-          />
-        </div>
-      )}
-
       <SpaceFilterMenu
         value={selectedSpaceId}
         onChange={handleSpaceSelect}

@@ -55,3 +55,7 @@ lerna-debug.log*
 docker-compose.independent.yml
 
 # More verbatim upstream EE code — excluded from history, kept on disk to build:
+
+# Source data dirs (feature constant tables) are NOT runtime storage — keep them.
+!apps/client/src/features/**/data/
+!apps/client/src/features/**/data/**
