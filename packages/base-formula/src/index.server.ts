@@ -1,4 +1,17 @@
-// The Bases (database) feature — and its formula engine — is not included in
-// this build. This placeholder keeps the `@docmost/base-formula` workspace
-// package resolvable and buildable. A real formula engine ships with Bases.
-export const BASE_FORMULA_INCLUDED = false;
+/**
+ * SERVER entry point.
+ *
+ * Re-exports the entire client authoring/validation surface PLUS the evaluator.
+ * Only server-side code (recompute jobs) should import from here.
+ */
+
+export * from "./index.client";
+
+// evaluator (server-only)
+export {
+  evaluate,
+  MAX_EVAL_DEPTH,
+  DEFAULT_RECURSION_DEPTH,
+  type EvalContext,
+  type Row,
+} from "./eval";

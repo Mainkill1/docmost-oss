@@ -30,6 +30,7 @@ import { AuditLogModule } from './audit/audit.module';
 import { TemplateModule } from './template/template.module';
 import { PlaneModule } from './plane/plane.module';
 import { PdfExportModule } from './pdf-export/pdf-export.module';
+import { BaseModule } from './base/base.module';
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { PdfExportModule } from './pdf-export/pdf-export.module';
     TemplateModule,
     PlaneModule,
     PdfExportModule,
+    BaseModule,
   ],
 })
 export class CoreModule implements NestModule {
