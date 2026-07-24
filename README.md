@@ -45,8 +45,13 @@ This was a large, multi-phase effort:
   full-width sidebar, and **email-less invites**: since many self-hosters have no SMTP, admins can
   generate an **expiring, single-use join link** at a chosen role — including a link with *no
   email at all*, where the joiner supplies their own email at signup.
-- **A file-manager framework** scaffolded for an upcoming smooth desktop-style file browser
-  (see [`apps/client/src/features/file-manager/README-file-manager.md`](./apps/client/src/features/file-manager/README-file-manager.md)).
+- **A full file browser** — a smooth, desktop-style file manager mounted per space (a "Files"
+  entry in the sidebar). It adds a **real folder hierarchy** on top of Docmost's attachments,
+  adapted to Docmost's model so that **pages act as folders** and you can create real
+  **folders inside a page** to organize its files. Create/rename/**move (menu + drag-and-drop)**/
+  delete folders, upload into the current page or folder, a virtualized list/grid with keyboard
+  navigation, a preview panel, and a per-file **activity feed**. Server-side folders keep a
+  materialized path (renames cascade), with cycle-guarding and per-space/page permissions.
 - **Tuned for memory** — the Bases engine pushes filtering/sorting/grouping **into Postgres** and
   paginates with **keyset cursors**, so large tables render in near-constant application memory.
 
@@ -57,6 +62,7 @@ This was a large, multi-phase effort:
 | Enterprise features | Proprietary EE license; paid subscription | **Reimplemented under AGPL-3.0, no gate** |
 | Bases (databases) | Enterprise-only | **Included**, clean-room, SQL-pushdown design |
 | Public page sharing | Gated in the surfaced UI | **Available** in self-hosted builds |
+| File management | Flat page attachments | **File browser** with folders (pages-as-folders + folders-in-a-page), move/DnD |
 | Invites without email | Requires SMTP | **Expiring single-use join link** (no email) |
 | Themes | Light/Dark | **Multiple visual themes** (+ hidden easter egg) |
 | Idle memory footprint | **≈ 410 MiB** (measured) | **≈ 210 MiB** (measured) |
@@ -76,7 +82,7 @@ affected cells.
 - **Environment:** single-node Docker Compose (app + Postgres + Redis, + Gotenberg for PDF) on one
   Linux host (WSL2). The comparison builds **upstream Docmost v0.95.0 from its GitHub source** and
   runs it in an identical isolated stack. Numbers are representative of a modest self-hosted box —
-  reproduce with the scripts in `scratchpad/` on your own hardware.
+  reproduce with the scripts in `bench/` on your own hardware.
 - **Sampling:** each API action is run **5 repeats × 30 iterations**; the table reports the mean of
   the per-repeat means. Memory is the app container's RSS, sampled 5× and averaged, at idle
   steady-state. Our query numbers are taken against a **seeded 10,000-row Base**, not a toy table.
@@ -124,7 +130,7 @@ materializes the table.
 ### What to look at if you care about performance
 
 - **Idle RSS** of the app container (~210 MiB) — the whole point is that it stays small.
-- **`bases/rows` latency vs. row count** — seed more rows in `scratchpad/benchmark.py`; list
+- **`bases/rows` latency vs. row count** — seed more rows in `bench/benchmark.py`; list
   latency stays flat (keyset) while memory barely moves.
 - **The filter/sort SQL** — every view render is one indexed query returning one page; nothing is
   loaded into app RAM to filter or sort.
@@ -154,5 +160,5 @@ pnpm build            # tsc + vite (client) and nest build (server)
 
 A Docker image is provided (`Dockerfile`); the gitignored `ee/` trees are excluded from the image
 by `.dockerignore`, so the container is clean-room by construction. To reproduce the benchmarks,
-bring the app up with Postgres + Redis (+ optional Gotenberg) and run `scratchpad/benchmark.py`
-(this fork) and `scratchpad/compare_bench.py` (head-to-head vs an upstream build).
+bring the app up with Postgres + Redis (+ optional Gotenberg) and run `bench/benchmark.py`
+(this fork) and `bench/compare_bench.py` (head-to-head vs an upstream build).
