@@ -28,6 +28,9 @@ const AccountSettings = lazy(
 const AuditLogs = lazy(() =>
   import("@/features/audit").then((m) => ({ default: m.AuditLogPage })),
 );
+const BasePage = lazy(
+  () => import("@/features/base/components/base-page"),
+);
 const FavoritesPage = lazy(() => import("@/pages/favorites/favorites-page"));
 const ForgotPassword = lazy(() => import("@/pages/auth/forgot-password.tsx"));
 const GroupInfo = lazy(() => import("./pages/settings/group/group-info"));
@@ -258,10 +261,7 @@ export default function App() {
             />
             <Route path={"/s/:spaceSlug/p/:pageSlug"} element={<Page />} />
 
-            <Route
-              path={"/base/:pageId"}
-              element={<LocalUnavailable feature="Bases" />}
-            />
+            <Route path={"/base/:pageId"} element={<BasePage />} />
 
             <Route path={"/settings"}>
               <Route path={"account/profile"} element={<AccountSettings />} />
