@@ -8,7 +8,7 @@ import { IBaseTypeOptions } from '../base.types';
 
 function jsonbOrNull(value: unknown) {
   if (value === null || value === undefined) return null;
-  return sql`${JSON.stringify(value)}::jsonb`;
+  return sql`${JSON.stringify(value)}::text::jsonb`;
 }
 
 @Injectable()

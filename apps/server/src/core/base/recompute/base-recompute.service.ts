@@ -362,7 +362,7 @@ export class BaseRecomputeService {
     await this.db
       .updateTable('baseRows')
       .set({
-        cells: sql`jsonb_set_many("cells", ${JSON.stringify(patch)}::jsonb)`,
+        cells: sql`jsonb_set_many("cells", ${JSON.stringify(patch)}::text::jsonb)`,
       } as any)
       .where('pageId', '=', pageId)
       .where('id', '=', rowId)

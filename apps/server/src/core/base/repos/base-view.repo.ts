@@ -82,7 +82,7 @@ export class BaseViewRepo {
         name: values.name,
         type: values.type,
         position: values.position,
-        config: sql`${JSON.stringify(values.config ?? {})}::jsonb` as any,
+        config: sql`${JSON.stringify(values.config ?? {})}::text::jsonb` as any,
         creatorId: values.creatorId,
         workspaceId: values.workspaceId,
       })
@@ -106,7 +106,7 @@ export class BaseViewRepo {
     if (patch.type !== undefined) set.type = patch.type;
     if (patch.position !== undefined) set.position = patch.position;
     if (patch.config !== undefined)
-      set.config = sql`${JSON.stringify(patch.config)}::jsonb`;
+      set.config = sql`${JSON.stringify(patch.config)}::text::jsonb`;
 
     return dbOrTx(this.db, trx)
       .updateTable('baseViews')

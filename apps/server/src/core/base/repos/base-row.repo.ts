@@ -187,7 +187,7 @@ export class BaseRowRepo {
       .insertInto('baseRows')
       .values({
         pageId: values.pageId,
-        cells: sql`${JSON.stringify(values.cells ?? {})}::jsonb` as any,
+        cells: sql`${JSON.stringify(values.cells ?? {})}::text::jsonb` as any,
         position: values.position,
         creatorId: values.creatorId,
         lastUpdatedById: values.lastUpdatedById,
@@ -216,7 +216,7 @@ export class BaseRowRepo {
       updatedAt: new Date(),
     };
     if (patch.cells !== undefined) {
-      set.cells = sql`jsonb_set_many("cells", ${JSON.stringify(patch.cells)}::jsonb)`;
+      set.cells = sql`jsonb_set_many("cells", ${JSON.stringify(patch.cells)}::text::jsonb)`;
     }
     if (patch.position !== undefined) set.position = patch.position;
 
