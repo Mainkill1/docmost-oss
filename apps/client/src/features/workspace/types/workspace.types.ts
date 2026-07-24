@@ -84,11 +84,13 @@ export interface IInvitation {
   workspaceId: string;
   invitedById: string;
   createdAt: Date;
+  expiresAt?: string | null;
   enforceSso: boolean;
 }
 
 export interface IInvitationLink {
   inviteLink: string;
+  expiresAt?: string | null;
 }
 
 export interface IAcceptInvite {

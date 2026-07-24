@@ -46,6 +46,11 @@ import {
   isAdminActingOnOwner,
 } from '../workspace.util';
 
+// Validity window for an invitation link, in days. Because this build ships
+// without SMTP, admins rely on the copyable invite link, so the link must stay
+// usable long enough to hand off out-of-band while still expiring.
+export const INVITATION_EXPIRY_DAYS = 7;
+
 @Injectable()
 export class WorkspaceInvitationService {
   private readonly logger = new Logger(WorkspaceInvitationService.name);
@@ -65,7 +70,7 @@ export class WorkspaceInvitationService {
   async getInvitations(workspaceId: string, pagination: PaginationOptions) {
     let query = this.db
       .selectFrom('workspaceInvitations')
-      .select(['id', 'email', 'role', 'workspaceId', 'createdAt'])
+      .select(['id', 'email', 'role', 'workspaceId', 'createdAt', 'expiresAt'])
       .where('workspaceId', '=', workspaceId);
 
     if (pagination.query) {
@@ -160,6 +165,10 @@ export class WorkspaceInvitationService {
             .execute();
         }
 
+        const expiresAt = new Date(
+          Date.now() + INVITATION_EXPIRY_DAYS * 24 * 60 * 60 * 1000,
+        );
+
         const invitesToInsert = inviteEmails.map((email) => ({
           email: email,
           role: role,
@@ -167,6 +176,7 @@ export class WorkspaceInvitationService {
           workspaceId: workspace.id,
           invitedById: authUser.id,
           groupIds: validGroups?.map((group: Partial<Group>) => group.id),
+          expiresAt,
         }));
 
         if (invitesToInsert.length < 1) {
@@ -240,6 +250,10 @@ export class WorkspaceInvitationService {
 
     if (dto.token !== invitation.token) {
       throw new BadRequestException('Invalid invitation token');
+    }
+
+    if (invitation.expiresAt && new Date(invitation.expiresAt) < new Date()) {
+      throw new BadRequestException('This invite link has expired');
     }
 
     validateSsoEnforcement(workspace);
@@ -440,13 +454,25 @@ export class WorkspaceInvitationService {
   async getInvitationLinkById(
     invitationId: string,
     workspace: Workspace,
-  ): Promise<string> {
-    const token = await this.getInvitationTokenById(invitationId, workspace.id);
-    return this.buildInviteLink({
+  ): Promise<{ inviteLink: string; expiresAt: Date | null }> {
+    const invitation = await this.db
+      .selectFrom('workspaceInvitations')
+      .select(['token', 'expiresAt'])
+      .where('id', '=', invitationId)
+      .where('workspaceId', '=', workspace.id)
+      .executeTakeFirst();
+
+    if (!invitation) {
+      throw new NotFoundException('Invitation not found');
+    }
+
+    const inviteLink = await this.buildInviteLink({
       invitationId,
-      inviteToken: token.token,
+      inviteToken: invitation.token,
       hostname: workspace.hostname,
     });
+
+    return { inviteLink, expiresAt: invitation.expiresAt };
   }
 
   async buildInviteLink(opts: {

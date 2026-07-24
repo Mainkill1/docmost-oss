@@ -222,7 +222,7 @@ export function SpaceSidebar() {
         <div className={clsx(classes.section, classes.sectionPages)}>
           <Group className={classes.pagesHeader} justify="space-between">
             <Text size="xs" fw={500} c="dimmed">
-              {t("Pages")}
+              {t("Content")}
             </Text>
 
             <Group gap="xs">

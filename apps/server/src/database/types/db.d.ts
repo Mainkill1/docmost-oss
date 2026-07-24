@@ -446,6 +446,7 @@ export interface UserTokens {
 export interface WorkspaceInvitations {
   createdAt: Generated<Timestamp>;
   email: string | null;
+  expiresAt: Timestamp | null;
   groupIds: string[] | null;
   id: Generated<string>;
   invitedById: string | null;

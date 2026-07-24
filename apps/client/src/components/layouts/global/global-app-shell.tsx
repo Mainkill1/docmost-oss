@@ -78,7 +78,10 @@ export default function GlobalAppShell({
   const location = useLocation();
   const { isPlaneEmbed } = useEmbedMode();
   const isSettingsRoute = location.pathname.startsWith("/settings");
-  const isSpaceRoute = location.pathname.startsWith("/s/");
+  // A base (`/base/:pageId`) is a page inside a space; it must show the SAME
+  // space sidebar (page tree) as a normal page, not the global/home sidebar.
+  const isBaseRoute = location.pathname.startsWith("/base/");
+  const isSpaceRoute = location.pathname.startsWith("/s/") || isBaseRoute;
   const isAiRoute = location.pathname.startsWith("/ai");
   const isPageRoute = location.pathname.includes("/p/");
   const isThemeAside = asideTab === "themes";

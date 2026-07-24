@@ -356,12 +356,12 @@ export class WorkspaceController {
     ) {
       throw new ForbiddenException();
     }
-    const inviteLink =
+    const { inviteLink, expiresAt } =
       await this.workspaceInvitationService.getInvitationLinkById(
         inviteDto.invitationId,
         workspace,
       );
 
-    return { inviteLink };
+    return { inviteLink, expiresAt };
   }
 }
