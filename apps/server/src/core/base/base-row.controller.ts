@@ -66,6 +66,7 @@ export class BaseRowController {
       cells: dto.cells,
       afterRowId: dto.afterRowId,
       position: dto.position,
+      requestId: dto.requestId,
     });
   }
 
@@ -100,6 +101,7 @@ export class BaseRowController {
       rowId: dto.rowId,
       cells: dto.cells,
       position: dto.position,
+      requestId: dto.requestId,
     });
   }
 
@@ -115,7 +117,7 @@ export class BaseRowController {
       user,
       workspace,
     );
-    await this.rowService.delete(page, dto.rowId);
+    await this.rowService.delete(page, dto.rowId, dto.requestId);
   }
 
   @HttpCode(HttpStatus.OK)
@@ -130,7 +132,7 @@ export class BaseRowController {
       user,
       workspace,
     );
-    return this.rowService.deleteMany(page, dto.rowIds);
+    return this.rowService.deleteMany(page, dto.rowIds, dto.requestId);
   }
 
   @HttpCode(HttpStatus.OK)
@@ -145,6 +147,12 @@ export class BaseRowController {
       user,
       workspace,
     );
-    return this.rowService.reorder(page, user, dto.rowId, dto.position);
+    return this.rowService.reorder(
+      page,
+      user,
+      dto.rowId,
+      dto.position,
+      dto.requestId,
+    );
   }
 }

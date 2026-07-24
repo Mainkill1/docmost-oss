@@ -12,6 +12,7 @@ import {
 import { BasePropertyRepo } from '../repos/base-property.repo';
 import { BaseAccessService } from './base-access.service';
 import { BaseHooksService } from './base-hooks.service';
+import { BaseRealtimeService } from '../../../ws/base-realtime.service';
 import { propertyToDto } from '../base.mappers';
 import { needsCellRewrite, SYSTEM_PROPERTY_TYPES } from '../base.constants';
 import {
@@ -50,6 +51,7 @@ export class BasePropertyService {
     private readonly propertyRepo: BasePropertyRepo,
     private readonly accessService: BaseAccessService,
     private readonly hooks: BaseHooksService,
+    private readonly realtime: BaseRealtimeService,
   ) {}
 
   async create(
@@ -58,6 +60,7 @@ export class BasePropertyService {
       name: string;
       type: BasePropertyType;
       typeOptions?: IBaseTypeOptions | null;
+      requestId?: string;
     },
   ): Promise<IBaseProperty> {
     const name = input.name?.trim();
@@ -77,9 +80,12 @@ export class BasePropertyService {
         isPrimary: false,
         workspaceId: page.workspaceId,
       });
-      await this.accessService.bumpSchemaVersion(page.id);
+      const schemaVersion = await this.accessService.bumpSchemaVersion(page.id);
       this.hooks.onSchemaChanged({ pageId: page.id, propertyId: created.id });
-      return propertyToDto(created);
+      const dto = propertyToDto(created);
+      this.realtime.emitPropertyCreated(page.id, dto, input.requestId);
+      this.realtime.emitSchemaBumped(page.id, schemaVersion);
+      return dto;
     } catch (err) {
       if (isUniqueViolation(err)) {
         throw new BadRequestException(
@@ -97,6 +103,7 @@ export class BasePropertyService {
       name?: string;
       type?: BasePropertyType;
       typeOptions?: IBaseTypeOptions | null;
+      requestId?: string;
     },
   ): Promise<UpdatePropertyRes> {
     const existing = await this.propertyRepo.findById(page.id, input.propertyId);
@@ -126,15 +133,20 @@ export class BasePropertyService {
           pendingToken: token,
           bumpSchema: true,
         });
-        await this.accessService.bumpSchemaVersion(page.id);
+        const schemaVersion = await this.accessService.bumpSchemaVersion(
+          page.id,
+        );
         this.hooks.onSchemaChanged({
           pageId: page.id,
           propertyId: existing.id,
         });
+        const dto = propertyToDto(updated);
+        this.realtime.emitPropertyUpdated(page.id, dto, input.requestId);
+        this.realtime.emitSchemaBumped(page.id, schemaVersion);
         // GAP (Unit H): enqueue the cell-rewrite job keyed by `token`. Until
         // that lands, the property advertises pendingType and the conversion is
         // staged-but-not-applied. jobId is the token the client polls on.
-        return { property: propertyToDto(updated), jobId: token };
+        return { property: dto, jobId: token };
       }
 
       // Same-storage-class type change (e.g. text<->url) or metadata-only
@@ -146,14 +158,21 @@ export class BasePropertyService {
           input.typeOptions !== undefined ? input.typeOptions : undefined,
         bumpSchema: typeChanging,
       });
+      const dto = propertyToDto(updated);
       if (typeChanging) {
-        await this.accessService.bumpSchemaVersion(page.id);
+        const schemaVersion = await this.accessService.bumpSchemaVersion(
+          page.id,
+        );
         this.hooks.onSchemaChanged({
           pageId: page.id,
           propertyId: existing.id,
         });
+        this.realtime.emitPropertyUpdated(page.id, dto, input.requestId);
+        this.realtime.emitSchemaBumped(page.id, schemaVersion);
+      } else {
+        this.realtime.emitPropertyUpdated(page.id, dto, input.requestId);
       }
-      return { property: propertyToDto(updated), jobId: null };
+      return { property: dto, jobId: null };
     } catch (err) {
       if (isUniqueViolation(err)) {
         throw new BadRequestException(
@@ -164,21 +183,28 @@ export class BasePropertyService {
     }
   }
 
-  async delete(page: Page, propertyId: string): Promise<void> {
+  async delete(
+    page: Page,
+    propertyId: string,
+    requestId?: string,
+  ): Promise<void> {
     const existing = await this.propertyRepo.findById(page.id, propertyId);
     if (!existing) throw new NotFoundException('Property not found');
     if (existing.isPrimary) {
       throw new BadRequestException('The primary property cannot be deleted');
     }
     await this.propertyRepo.softDelete(page.id, propertyId);
-    await this.accessService.bumpSchemaVersion(page.id);
+    const schemaVersion = await this.accessService.bumpSchemaVersion(page.id);
     this.hooks.onSchemaChanged({ pageId: page.id, propertyId });
+    this.realtime.emitPropertyDeleted(page.id, propertyId, requestId);
+    this.realtime.emitSchemaBumped(page.id, schemaVersion);
   }
 
   async reorder(
     page: Page,
     propertyId: string,
     position: string,
+    requestId?: string,
   ): Promise<IBaseProperty> {
     const existing = await this.propertyRepo.findById(page.id, propertyId);
     if (!existing) throw new NotFoundException('Property not found');
@@ -188,6 +214,12 @@ export class BasePropertyService {
       position,
     );
     // Reorder is presentational, not a schema change — no base_schema bump.
+    this.realtime.emitPropertyReordered(
+      page.id,
+      propertyId,
+      position,
+      requestId,
+    );
     return propertyToDto(updated);
   }
 

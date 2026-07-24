@@ -28,7 +28,15 @@ import {
   useDeleteViewMutation,
 } from "@/features/base/queries/use-base-mutations";
 import { getViewRenderer } from "@/features/base/registry/view-registry";
+import { BaseCsvExportButton } from "@/features/base/peripheral";
+import { BaseToolbar, ViewDraftBanner } from "@/features/base/views-config";
+import { useBaseRealtime } from "@/features/base/realtime/use-base-realtime";
+import { ensureBaseRegistered } from "@/features/base/bootstrap";
 import type { IBaseView } from "@/features/base/types/base.types";
+
+// Register field descriptors + view renderers into their registries the first
+// time this lazy-loaded route module is evaluated, before the shell renders.
+ensureBaseRegistered();
 
 interface BasePageShellProps {
   pageId: string;
@@ -52,6 +60,10 @@ export function BasePageShell({ pageId, embedded = false }: BasePageShellProps) 
     isLoading,
     isError,
   } = useBaseResolver(pageId);
+
+  // Subscribe to the base room and reconcile granular realtime events into the
+  // query caches (Unit I). No-op until the socket connects.
+  useBaseRealtime(pageId);
 
   const createView = useCreateViewMutation(pageId);
   const updateView = useUpdateViewMutation(pageId);
@@ -186,6 +198,7 @@ export function BasePageShell({ pageId, embedded = false }: BasePageShellProps) 
         </Tabs>
 
         <Group gap="xs" wrap="nowrap">
+          {currentView && <BaseToolbar base={base} view={currentView} />}
           {currentView && ToolbarExtras && (
             <ToolbarExtras
               base={base}
@@ -193,6 +206,7 @@ export function BasePageShell({ pageId, embedded = false }: BasePageShellProps) 
               embedded={embedded}
             />
           )}
+          {!embedded && <BaseCsvExportButton pageId={pageId} />}
           {canEdit && (
             <Button
               size="compact-sm"
@@ -206,6 +220,8 @@ export function BasePageShell({ pageId, embedded = false }: BasePageShellProps) 
           )}
         </Group>
       </Group>
+
+      {currentView && <ViewDraftBanner base={base} view={currentView} />}
 
       {currentView && ViewComponent ? (
         <ViewComponent base={base} view={currentView} embedded={embedded} />

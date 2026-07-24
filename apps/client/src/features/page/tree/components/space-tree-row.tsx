@@ -16,6 +16,7 @@ import EmojiPicker from "@/components/ui/emoji-picker.tsx";
 import { queryClient } from "@/main.tsx";
 import { buildPageUrl } from "@/features/page/page.utils.ts";
 import { getPageTitle } from "@/features/page/page.utils";
+import { buildBaseUrl } from "@/features/base/peripheral";
 import { getPageById } from "@/features/page/services/page-service.ts";
 import {
   useUpdatePageMutation,
@@ -58,7 +59,11 @@ export function SpaceTreeRow({
   const toggleMobileSidebar = useToggleSidebar(mobileSidebarAtom);
 
   const canEdit = !readOnly && node.canEdit !== false;
-  const pageUrl = buildPageUrl(spaceSlug, node.slugId, node.name);
+  // A base IS a page but renders through the dedicated `/base/:pageId` route,
+  // so base rows navigate there instead of the normal slug page route.
+  const pageUrl = node.isBase
+    ? buildBaseUrl(node.id)
+    : buildPageUrl(spaceSlug, node.slugId, node.name);
 
   const prefetchPage = () => {
     timerRef.current = setTimeout(async () => {

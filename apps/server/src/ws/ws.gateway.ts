@@ -14,7 +14,7 @@ import { OnModuleDestroy } from '@nestjs/common';
 import { SpaceMemberRepo } from '@docmost/db/repos/space/space-member.repo';
 import { WsService } from './ws.service';
 import { getSpaceRoomName, getUserRoomName } from './ws.utils';
-import { BaseRealtimeBridge } from './base-realtime.bridge';
+import { BaseRealtimeService } from './base-realtime.service';
 import * as cookie from 'cookie';
 import { EnvironmentService } from '../integrations/environment/environment.service';
 import { isAllowedBrowserOrigin } from '../common/helpers';
@@ -37,7 +37,7 @@ export class WsGateway
     private tokenService: TokenService,
     private spaceMemberRepo: SpaceMemberRepo,
     private wsService: WsService,
-    private baseRealtime: BaseRealtimeBridge,
+    private baseRealtime: BaseRealtimeService,
     private environmentService: EnvironmentService,
   ) {}
 

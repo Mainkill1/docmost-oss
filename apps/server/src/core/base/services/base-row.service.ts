@@ -8,6 +8,7 @@ import { BaseRowRepo } from '../repos/base-row.repo';
 import { BasePropertyRepo } from '../repos/base-property.repo';
 import { ReferencesResolver } from '../references/references.resolver';
 import { BaseHooksService } from './base-hooks.service';
+import { BaseRealtimeService } from '../../../ws/base-realtime.service';
 import { rowToDto } from '../base.mappers';
 import {
   DEFAULT_ROW_LIMIT,
@@ -32,6 +33,7 @@ export class BaseRowService {
     private readonly propertyRepo: BasePropertyRepo,
     private readonly referencesResolver: ReferencesResolver,
     private readonly hooks: BaseHooksService,
+    private readonly realtime: BaseRealtimeService,
   ) {}
 
   private clampLimit(limit?: number): number {
@@ -125,6 +127,7 @@ export class BaseRowService {
       cells?: Record<string, BaseCellValue>;
       afterRowId?: string;
       position?: string;
+      requestId?: string;
     },
   ): Promise<IBaseRow> {
     const properties = await this.propertyRepo.listByPage(page.id);
@@ -145,7 +148,9 @@ export class BaseRowService {
       rowIds: [row.id],
       changedPropertyIds: Object.keys(cells),
     });
-    return rowToDto(row);
+    const dto = rowToDto(row);
+    this.realtime.emitRowCreated(page.id, dto, input.requestId);
+    return dto;
   }
 
   async update(
@@ -155,6 +160,7 @@ export class BaseRowService {
       rowId: string;
       cells: Record<string, BaseCellValue>;
       position?: string;
+      requestId?: string;
     },
   ): Promise<IBaseRow> {
     const existing = await this.rowRepo.findById(page.id, input.rowId);
@@ -171,7 +177,9 @@ export class BaseRowService {
       rowIds: [row.id],
       changedPropertyIds: Object.keys(input.cells ?? {}),
     });
-    return rowToDto(row);
+    const dto = rowToDto(row);
+    this.realtime.emitRowUpdated(page.id, dto, input.requestId);
+    return dto;
   }
 
   async reorder(
@@ -179,23 +187,31 @@ export class BaseRowService {
     user: User,
     rowId: string,
     position: string,
+    requestId?: string,
   ): Promise<IBaseRow> {
     const existing = await this.rowRepo.findById(page.id, rowId);
     if (!existing) throw new NotFoundException('Row not found');
     const row = await this.rowRepo.reorder(page.id, rowId, position, user.id);
+    this.realtime.emitRowReordered(page.id, rowId, position, requestId);
     return rowToDto(row);
   }
 
-  async delete(page: Page, rowId: string): Promise<void> {
+  async delete(page: Page, rowId: string, requestId?: string): Promise<void> {
     const deleted = await this.rowRepo.softDelete(page.id, [rowId]);
     if (deleted === 0) throw new NotFoundException('Row not found');
     this.hooks.onCellsChanged({ pageId: page.id, rowIds: [rowId] });
+    this.realtime.emitRowDeleted(page.id, rowId, requestId);
   }
 
-  async deleteMany(page: Page, rowIds: string[]): Promise<{ deleted: number }> {
+  async deleteMany(
+    page: Page,
+    rowIds: string[],
+    requestId?: string,
+  ): Promise<{ deleted: number }> {
     if (!rowIds?.length) throw new BadRequestException('rowIds is required');
     const deleted = await this.rowRepo.softDelete(page.id, rowIds);
     this.hooks.onCellsChanged({ pageId: page.id, rowIds });
+    this.realtime.emitRowsDeleted(page.id, rowIds, requestId);
     return { deleted };
   }
 }

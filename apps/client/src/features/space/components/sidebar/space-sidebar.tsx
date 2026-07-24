@@ -60,6 +60,8 @@ import { TemplatePickerModal } from "@/features/template";
 import { useHasFeature } from "@/lib/features";
 import { useUpgradeLabel } from "@/lib/features";
 import { Feature } from "@/lib/features";
+import { NewBaseSidebarButton } from "@/features/base/peripheral";
+import { IconTable } from "@tabler/icons-react";
 import { ErrorBoundary } from "react-error-boundary";
 import { useEmbedMode } from "@/features/embed/hooks/use-embed-mode";
 
@@ -185,6 +187,30 @@ export function SpaceSidebar() {
                   <span>{t("New page")}</span>
                 </div>
               </UnstyledButton>
+            )}
+
+            {spaceAbility.can(
+              SpaceCaslAction.Manage,
+              SpaceCaslSubject.Page,
+            ) && (
+              <NewBaseSidebarButton
+                spaceId={space.id}
+                className={classes.menu}
+                onCreated={() => {
+                  if (mobileSidebarOpened) {
+                    toggleMobileSidebar();
+                  }
+                }}
+              >
+                <div className={classes.menuItemInner}>
+                  <IconTable
+                    size={18}
+                    className={classes.menuItemIcon}
+                    stroke={2}
+                  />
+                  <span>{t("New base")}</span>
+                </div>
+              </NewBaseSidebarButton>
             )}
           </div>
         </div>

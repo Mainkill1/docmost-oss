@@ -35,6 +35,7 @@ import { treeDataAtom } from "@/features/page/tree/atoms/tree-data-atom.ts";
 import { treeModel } from "@/features/page/tree/model/tree-model";
 import { useTreeMutation } from "@/features/page/tree/hooks/use-tree-mutation.ts";
 import type { SpaceTreeNode } from "@/features/page/tree/types.ts";
+import { ConvertToBaseMenuItem } from "@/features/base/peripheral";
 import classes from "@/features/page/tree/styles/tree.module.css";
 
 export interface NodeMenuProps {
@@ -216,6 +217,12 @@ export function NodeMenu({ node, canEdit }: NodeMenuProps) {
               >
                 {t("Copy to space")}
               </Menu.Item>
+
+              <ConvertToBaseMenuItem
+                pageId={node.id}
+                isBase={node.isBase}
+                canEdit={canEdit}
+              />
 
               <Menu.Divider />
               <Menu.Item

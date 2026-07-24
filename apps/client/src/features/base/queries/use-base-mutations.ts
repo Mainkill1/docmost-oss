@@ -19,6 +19,7 @@ import {
   deleteView,
 } from "@/features/base/services/base-api";
 import { baseKeys } from "@/features/base/queries/base-query-keys";
+import { markLocalRequest } from "@/features/base/realtime/request-echo";
 import type {
   BaseCellValue,
   BasePropertyType,
@@ -45,7 +46,13 @@ import type {
  *    (positions/ids/formula recompute are reconciled by refetch).
  */
 
-export const newRequestId = (): string => uuid7();
+export const newRequestId = (): string => {
+  const id = uuid7();
+  // Record it so the realtime reconciler (Unit I) can suppress this client's own
+  // echo of the mutation it is about to send.
+  markLocalRequest(id);
+  return id;
+};
 
 type RowsCache = InfiniteData<ListRowsRes, string | undefined> | undefined;
 

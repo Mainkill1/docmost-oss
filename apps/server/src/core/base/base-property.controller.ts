@@ -43,6 +43,7 @@ export class BasePropertyController {
       name: dto.name,
       type: dto.type,
       typeOptions: dto.typeOptions,
+      requestId: dto.requestId,
     });
   }
 
@@ -63,6 +64,7 @@ export class BasePropertyController {
       name: dto.name,
       type: dto.type,
       typeOptions: dto.typeOptions,
+      requestId: dto.requestId,
     });
   }
 
@@ -78,7 +80,7 @@ export class BasePropertyController {
       user,
       workspace,
     );
-    await this.propertyService.delete(page, dto.propertyId);
+    await this.propertyService.delete(page, dto.propertyId, dto.requestId);
   }
 
   @HttpCode(HttpStatus.OK)
@@ -93,6 +95,11 @@ export class BasePropertyController {
       user,
       workspace,
     );
-    return this.propertyService.reorder(page, dto.propertyId, dto.position);
+    return this.propertyService.reorder(
+      page,
+      dto.propertyId,
+      dto.position,
+      dto.requestId,
+    );
   }
 }

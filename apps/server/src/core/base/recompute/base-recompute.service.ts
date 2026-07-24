@@ -415,7 +415,7 @@ export class BaseRecomputeService {
   ): RowRecompute {
     const patch: Record<string, BaseCellValue | null> = {};
     let changed = false;
-    const err = errDependency('circular formula reference');
+    const err = errDependency();
     const stored = this.toStorage(err);
     for (const fid of order) {
       if (this.cellChanged(cells[fid], stored)) {

@@ -20,7 +20,7 @@ import type {
 
 /** The base whose page is currently mounted (mirror of the info query for
  *  non-hook consumers such as the socket reconciler). Null when none active. */
-export const activeBaseAtom = atom<IBase | null>(null);
+export const activeBaseAtom = atom(null as IBase | null);
 
 /**
  * Current-view id per base page. `atomFamily` keyed by base pageId so multiple
@@ -28,7 +28,7 @@ export const activeBaseAtom = atom<IBase | null>(null);
  * "not yet chosen" — the resolver defaults it to the first view.
  */
 export const currentViewIdAtomFamily = atomFamily((pageId: string) =>
-  atom<string | null>(null),
+  atom(null as string | null),
 );
 
 // ---------------------------------------------------------------------------

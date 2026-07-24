@@ -8,6 +8,7 @@ import { BaseViewRepo } from '../repos/base-view.repo';
 import { viewToDto } from '../base.mappers';
 import { BaseViewType, IBaseView, IBaseViewConfig } from '../base.types';
 import { Page, User } from '@docmost/db/types/entity.types';
+import { BaseRealtimeService } from '../../../ws/base-realtime.service';
 
 const VALID_VIEW_TYPES: ReadonlySet<BaseViewType> = new Set<BaseViewType>([
   'table',
@@ -17,7 +18,10 @@ const VALID_VIEW_TYPES: ReadonlySet<BaseViewType> = new Set<BaseViewType>([
 
 @Injectable()
 export class BaseViewService {
-  constructor(private readonly viewRepo: BaseViewRepo) {}
+  constructor(
+    private readonly viewRepo: BaseViewRepo,
+    private readonly realtime: BaseRealtimeService,
+  ) {}
 
   async list(page: Page): Promise<IBaseView[]> {
     const views = await this.viewRepo.listByPage(page.id);
@@ -47,7 +51,9 @@ export class BaseViewService {
       creatorId: user.id,
       workspaceId: page.workspaceId,
     });
-    return viewToDto(view);
+    const dto = viewToDto(view);
+    this.realtime.emitViewCreated(page.id, dto);
+    return dto;
   }
 
   async update(
@@ -80,7 +86,9 @@ export class BaseViewService {
       position: input.position,
       config: mergedConfig,
     });
-    return viewToDto(view);
+    const dto = viewToDto(view);
+    this.realtime.emitViewUpdated(page.id, dto);
+    return dto;
   }
 
   async delete(page: Page, viewId: string): Promise<void> {
@@ -91,5 +99,6 @@ export class BaseViewService {
       throw new BadRequestException('A base must have at least one view');
     }
     await this.viewRepo.delete(page.id, viewId);
+    this.realtime.emitViewDeleted(page.id, viewId);
   }
 }

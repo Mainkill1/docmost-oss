@@ -13,6 +13,7 @@ import {
   getPageTitle,
   withCurrentEmbedParam,
 } from "@/features/page/page.utils";
+import { buildBaseUrl } from "@/features/base/peripheral";
 import { formattedDate } from "@/lib/time";
 import { useFavoritesQuery } from "@/features/favorite/queries/favorite-query";
 import { PageListIcon } from "@/components/common/page-list-icon";
@@ -61,11 +62,13 @@ export default function FavoritesPages({ spaceId }: Props) {
                       className={rowClasses.link}
                       component={Link}
                       to={withCurrentEmbedParam(
-                        buildPageUrl(
-                          fav.space?.slug,
-                          fav.page.slugId,
-                          fav.page.title,
-                        ),
+                        fav.page.isBase
+                          ? buildBaseUrl(fav.page.id)
+                          : buildPageUrl(
+                              fav.space?.slug,
+                              fav.page.slugId,
+                              fav.page.title,
+                            ),
                       )}
                     >
                       <Group wrap="nowrap">

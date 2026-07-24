@@ -72,15 +72,20 @@ export class BaseAccessService {
     return { page, permissions: { canEdit: true, hasRestriction } };
   }
 
-  /** Bump `pages.base_schema_version` on structural (schema) changes. */
+  /**
+   * Bump `pages.base_schema_version` on structural (schema) changes and return
+   * the new value (so the caller can announce it on the base realtime room).
+   */
   async bumpSchemaVersion(
     pageId: string,
     trx?: KyselyTransaction,
-  ): Promise<void> {
-    await dbOrTx(this.db, trx)
+  ): Promise<number> {
+    const row = await dbOrTx(this.db, trx)
       .updateTable('pages')
       .set({ baseSchemaVersion: sql`base_schema_version + 1` } as any)
       .where('id', '=', pageId)
-      .execute();
+      .returning('baseSchemaVersion')
+      .executeTakeFirst();
+    return row?.baseSchemaVersion ?? 0;
   }
 }

@@ -1,0 +1,100 @@
+.board {
+  display: flex;
+  gap: var(--mantine-spacing-md);
+  align-items: flex-start;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: var(--mantine-spacing-sm);
+  min-height: 200px;
+}
+
+.board.embedded {
+  padding: var(--mantine-spacing-xs);
+}
+
+.lane {
+  display: flex;
+  flex-direction: column;
+  flex: 0 0 auto;
+  width: 280px;
+  max-height: 100%;
+  background: var(--mantine-color-body);
+  border: 1px solid var(--mantine-color-default-border);
+  border-radius: var(--mantine-radius-md);
+}
+
+.laneCollapsed {
+  width: 48px;
+}
+
+.laneDragging {
+  opacity: 0.4;
+}
+
+.laneHeader {
+  display: flex;
+  align-items: center;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs) var(--mantine-spacing-sm);
+  cursor: grab;
+  border-bottom: 1px solid var(--mantine-color-default-border);
+}
+
+.laneHeaderCollapsed {
+  writing-mode: vertical-rl;
+  cursor: default;
+  border-bottom: none;
+  height: 100%;
+}
+
+.laneBody {
+  display: flex;
+  flex-direction: column;
+  gap: var(--mantine-spacing-xs);
+  padding: var(--mantine-spacing-xs);
+  overflow-y: auto;
+  flex: 1 1 auto;
+}
+
+.laneBodyOver {
+  background: var(--mantine-color-default-hover);
+  border-radius: var(--mantine-radius-sm);
+}
+
+.card {
+  cursor: grab;
+}
+
+.cardDragging {
+  opacity: 0.4;
+}
+
+.cardField {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.cardFieldLabel {
+  font-size: var(--mantine-font-size-xs);
+  color: var(--mantine-color-dimmed);
+}
+
+.laneEdgeLeft {
+  box-shadow: -2px 0 0 0 var(--mantine-color-blue-filled);
+}
+
+.laneEdgeRight {
+  box-shadow: 2px 0 0 0 var(--mantine-color-blue-filled);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--mantine-spacing-sm);
+  padding: var(--mantine-spacing-xl);
+  text-align: center;
+  color: var(--mantine-color-dimmed);
+}

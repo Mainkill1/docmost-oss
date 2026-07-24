@@ -47,7 +47,6 @@ const STRIPPED_FEATURES = new Set<string>([
   Feature.SCIM,
   Feature.AI,
   Feature.MCP,
-  Feature.BASES,
 ]);
 
 /** Static capability check. True when the feature ships in this build. */

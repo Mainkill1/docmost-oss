@@ -12,3 +12,8 @@
 /data
 **/.env*
 **/.nx
+
+# Proprietary Docmost Enterprise Edition code (gitignored, on-disk for dev only).
+# Never ship it in the image; the build must succeed without it (clean-room OSS).
+apps/client/src/ee
+apps/server/src/ee
