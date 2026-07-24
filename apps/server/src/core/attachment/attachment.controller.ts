@@ -65,6 +65,17 @@ import {
   RemoveIconDto,
   RenameAttachmentDto,
 } from './dto/attachment.dto';
+import {
+  BrowserDto,
+  CreateFolderDto,
+  DeleteFolderDto,
+  ListFoldersDto,
+  MoveFileDto,
+  UpdateFolderDto,
+} from './dto/file-folder.dto';
+import { FileFolderService } from './services/file-folder.service';
+import { FileFolderRepo } from '@docmost/db/repos/file-folder/file-folder.repo';
+import { FileFolder, Page } from '@docmost/db/types/entity.types';
 import { PageAccessService } from '../page/page-access/page-access.service';
 import { AuditEvent, AuditResource } from '../../common/events/audit-events';
 import {
@@ -78,6 +89,8 @@ export class AttachmentController {
 
   constructor(
     private readonly attachmentService: AttachmentService,
+    private readonly fileFolderService: FileFolderService,
+    private readonly fileFolderRepo: FileFolderRepo,
     private readonly storageService: StorageService,
     private readonly workspaceAbility: WorkspaceAbilityFactory,
     private readonly spaceAbility: SpaceAbilityFactory,
@@ -425,6 +438,7 @@ export class AttachmentController {
       {
         cursor: dto.cursor,
         limit: limit + 1,
+        folderId: dto.folderId,
       },
     );
 
@@ -652,6 +666,233 @@ export class AttachmentController {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // File-manager folders (space/page hierarchy over attachments)
+  // ---------------------------------------------------------------------------
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('files/folders/list')
+  async listFolders(
+    @Body() dto: ListFoldersDto,
+    @AuthWorkspace() workspace: Workspace,
+    @AuthUser() user: User,
+  ) {
+    if (dto.pageId) {
+      const page = await this.loadPageInWorkspace(dto.pageId, workspace.id);
+      if (page.spaceId !== dto.spaceId) {
+        throw new NotFoundException('Page not found');
+      }
+      await this.pageAccessService.validateCanView(page, user);
+    } else {
+      await this.gateSpaceRead(dto.spaceId, user);
+    }
+    return this.fileFolderService.listFolders(dto, workspace.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('files/folders/create')
+  async createFolder(
+    @Body() dto: CreateFolderDto,
+    @AuthWorkspace() workspace: Workspace,
+    @AuthUser() user: User,
+  ) {
+    if (dto.scope === 'page') {
+      if (!dto.pageId) {
+        throw new BadRequestException(
+          'pageId is required for a page-scoped folder',
+        );
+      }
+      const page = await this.loadPageInWorkspace(dto.pageId, workspace.id);
+      if (page.spaceId !== dto.spaceId) {
+        throw new NotFoundException('Page not found');
+      }
+      await this.pageAccessService.validateCanEdit(page, user);
+    } else {
+      await this.gateSpaceWrite(dto.spaceId, user);
+    }
+    return this.fileFolderService.createFolder(dto, user.id, workspace.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('files/folders/update')
+  async updateFolder(
+    @Body() dto: UpdateFolderDto,
+    @AuthWorkspace() workspace: Workspace,
+    @AuthUser() user: User,
+  ) {
+    const folder = await this.loadFolderForEdit(
+      dto.folderId,
+      workspace.id,
+      user,
+    );
+    return this.fileFolderService.updateFolder(
+      dto,
+      folder,
+      user.id,
+      workspace.id,
+    );
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @Post('files/folders/delete')
+  async deleteFolder(
+    @Body() dto: DeleteFolderDto,
+    @AuthWorkspace() workspace: Workspace,
+    @AuthUser() user: User,
+  ) {
+    const folder = await this.loadFolderForEdit(
+      dto.folderId,
+      workspace.id,
+      user,
+    );
+    await this.fileFolderService.deleteFolder(dto, folder, user.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('files/browser')
+  async fileBrowser(
+    @Body() dto: BrowserDto,
+    @AuthWorkspace() workspace: Workspace,
+    @AuthUser() user: User,
+  ) {
+    if (dto.folderId) {
+      const folder = await this.loadFolderForView(
+        dto.folderId,
+        workspace.id,
+        user,
+      );
+      // browse within the folder's own space (defense in depth)
+      return this.fileFolderService.browse(
+        { ...dto, spaceId: folder.spaceId },
+        workspace.id,
+      );
+    }
+    if (dto.pageId) {
+      const page = await this.loadPageInWorkspace(dto.pageId, workspace.id);
+      if (page.spaceId !== dto.spaceId) {
+        throw new NotFoundException('Page not found');
+      }
+      await this.pageAccessService.validateCanView(page, user);
+      return this.fileFolderService.browse(dto, workspace.id);
+    }
+    await this.gateSpaceRead(dto.spaceId, user);
+    return this.fileFolderService.browse(dto, workspace.id);
+  }
+
+  @UseGuards(JwtAuthGuard)
+  @HttpCode(HttpStatus.OK)
+  @Post('files/move')
+  async moveFile(
+    @Body() dto: MoveFileDto,
+    @AuthWorkspace() workspace: Workspace,
+    @AuthUser() user: User,
+  ) {
+    const attachment = await this.getPageAttachmentForEdit(
+      dto.attachmentId,
+      workspace.id,
+      user,
+    );
+
+    const folder = await this.fileFolderService.resolveMoveTargetFolder(
+      dto,
+      attachment,
+      workspace.id,
+    );
+
+    const moved = await this.attachmentRepo.moveAttachmentToFolder(
+      attachment.id,
+      folder ? folder.id : null,
+    );
+
+    this.auditService.log({
+      event: AuditEvent.ATTACHMENT_RENAMED,
+      resourceType: AuditResource.ATTACHMENT,
+      resourceId: attachment.id,
+      spaceId: attachment.spaceId,
+      changes: {
+        before: { folderId: attachment.folderId ?? null },
+        after: { folderId: folder ? folder.id : null },
+      },
+      metadata: {
+        pageId: attachment.pageId,
+        fileName: attachment.fileName,
+        folderId: folder ? folder.id : null,
+        folderPath: folder ? folder.path : null,
+      },
+    });
+
+    return this.fileFolderService.toAttachmentDto(
+      moved,
+      folder ? folder.path : null,
+    );
+  }
+
+  private async gateSpaceRead(spaceId: string, user: User) {
+    const ability = await this.spaceAbility.createForUser(user, spaceId);
+    if (ability.cannot(SpaceCaslAction.Read, SpaceCaslSubject.Page)) {
+      throw new ForbiddenException();
+    }
+  }
+
+  private async gateSpaceWrite(spaceId: string, user: User) {
+    const ability = await this.spaceAbility.createForUser(user, spaceId);
+    if (ability.cannot(SpaceCaslAction.Edit, SpaceCaslSubject.Page)) {
+      throw new ForbiddenException();
+    }
+  }
+
+  private async loadPageInWorkspace(
+    pageId: string,
+    workspaceId: string,
+  ): Promise<Page> {
+    const page = await this.pageRepo.findById(pageId);
+    if (!page || page.workspaceId !== workspaceId || page.deletedAt) {
+      throw new NotFoundException('Page not found');
+    }
+    return page;
+  }
+
+  private async loadFolderForView(
+    folderId: string,
+    workspaceId: string,
+    user: User,
+  ): Promise<FileFolder> {
+    const folder = await this.fileFolderRepo.findAliveById(folderId);
+    if (!folder || folder.workspaceId !== workspaceId) {
+      throw new NotFoundException('Folder not found');
+    }
+    if (folder.pageId) {
+      const page = await this.loadPageInWorkspace(folder.pageId, workspaceId);
+      await this.pageAccessService.validateCanView(page, user);
+    } else {
+      await this.gateSpaceRead(folder.spaceId, user);
+    }
+    return folder;
+  }
+
+  private async loadFolderForEdit(
+    folderId: string,
+    workspaceId: string,
+    user: User,
+  ): Promise<FileFolder> {
+    const folder = await this.fileFolderRepo.findAliveById(folderId);
+    if (!folder || folder.workspaceId !== workspaceId) {
+      throw new NotFoundException('Folder not found');
+    }
+    if (folder.pageId) {
+      const page = await this.loadPageInWorkspace(folder.pageId, workspaceId);
+      await this.pageAccessService.validateCanEdit(page, user);
+    } else {
+      await this.gateSpaceWrite(folder.spaceId, user);
+    }
+    return folder;
+  }
+
   private async sendFileResponse(
     req: FastifyRequest,
     res: FastifyReply,
@@ -779,6 +1020,8 @@ export class AttachmentController {
       creatorId: item.creatorId,
       pageId: item.pageId,
       spaceId: item.spaceId,
+      folderId: item.folderId ?? null,
+      folderPath: item.folderPath ?? null,
       workspaceId: item.workspaceId,
       createdAt: item.createdAt,
       updatedAt: item.updatedAt,

@@ -14,11 +14,17 @@
 
 import { getFileUrl } from "@/lib/config";
 import type { IPageAttachment } from "@/features/attachments/services/page-attachment-service";
+import type {
+  FileBrowserNode,
+  IFileBrowserResponse,
+  IFileManagerAttachment,
+} from "../folder-contract";
 import {
   type FileNode,
   type FileManagerNode,
   type FileTypeGroup,
   type FolderNode,
+  type PageNode,
 } from "../types/file-manager.types";
 
 const IMAGE_EXT = [".jpg", ".jpeg", ".png", ".gif", ".webp", ".bmp", ".svg", ".avif"];
@@ -70,7 +76,68 @@ export function toFileNode(
 }
 
 /**
- * VIRTUAL-FOLDER SEAM.
+ * Map a browser attachment (folder-contract shape) to a file node. The browser
+ * attachment is a structural superset of IPageAttachment for our reads, so we
+ * bridge through `toFileNode` after a safe cast.
+ */
+export function browserFileToNode(
+  file: IFileManagerAttachment,
+  parentId: string | null,
+): FileNode {
+  const node = toFileNode(file as unknown as IPageAttachment, parentId);
+  // Preserve folder placement so move/optimistic logic can read it back.
+  node.attachment = {
+    ...(node.attachment as object),
+    folderId: file.folderId ?? null,
+    folderPath: file.folderPath ?? null,
+  } as unknown as IPageAttachment;
+  return node;
+}
+
+/**
+ * REAL BROWSER SEAM — turn one `/files/browser` level into render nodes.
+ * Pages and folders are navigable containers; files are leaves. This replaces
+ * the client-synthesised virtual folders below for the live, route-mounted
+ * browser (which reads the server's unified page/folder/file model).
+ */
+export function buildNodesFromBrowser(
+  response: IFileBrowserResponse | undefined,
+): FileManagerNode[] {
+  if (!response?.nodes?.length) return [];
+  return response.nodes.map((n: FileBrowserNode): FileManagerNode => {
+    if (n.kind === "page") {
+      const page: PageNode = {
+        id: n.id,
+        kind: "page",
+        name: n.name,
+        parentId: n.parentId,
+        pageId: n.pageId,
+        icon: n.icon ?? null,
+        hasChildren: n.hasChildren,
+      };
+      return page;
+    }
+    if (n.kind === "folder") {
+      const folder: FolderNode = {
+        id: n.id,
+        kind: "folder",
+        name: n.name,
+        parentId: n.parentId,
+        createdAt: n.folder.createdAt,
+        updatedAt: n.folder.updatedAt,
+        folderCount: n.folder.childCount,
+        fileCount: n.folder.fileCount,
+        isVirtual: false,
+        folder: n.folder,
+      };
+      return folder;
+    }
+    return browserFileToNode(n.file, n.parentId);
+  });
+}
+
+/**
+ * VIRTUAL-FOLDER SEAM (legacy — kept for the page-embed fallback path).
  *
  * Docmost has no folders, but `toAttachmentResponse` on the server sets a
  * coarse `directory` ("Attached-Images" | "Files"). We surface those as

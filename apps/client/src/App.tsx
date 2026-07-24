@@ -55,6 +55,7 @@ const ShareRedirect = lazy(() => import("@/pages/share/share-redirect.tsx"));
 const SharedPage = lazy(() => import("@/pages/share/shared-page.tsx"));
 const Shares = lazy(() => import("@/pages/settings/shares/shares.tsx"));
 const SpaceHome = lazy(() => import("@/pages/space/space-home.tsx"));
+const SpaceFiles = lazy(() => import("@/pages/space/space-files.tsx"));
 const Spaces = lazy(() => import("@/pages/settings/space/spaces.tsx"));
 const SpacesPage = lazy(() => import("@/pages/spaces/spaces.tsx"));
 const SpaceTrash = lazy(() => import("@/pages/space/space-trash.tsx"));
@@ -254,6 +255,7 @@ export default function App() {
               element={<TemplateEditorRoute />}
             />
             <Route path={"/s/:spaceSlug"} element={<SpaceHome />} />
+            <Route path={"/s/:spaceSlug/files-browser"} element={<SpaceFiles />} />
             <Route path={"/s/:spaceSlug/trash"} element={<SpaceTrash />} />
             <Route
               path={"/s/:spaceSlug/p/:pageSlug/files"}

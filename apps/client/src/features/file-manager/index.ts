@@ -35,8 +35,11 @@ export { registerDefaultPreviews } from "./registry/default-previews";
 
 // data layer
 export * from "./types/file-manager.types";
+export * from "./folder-contract";
 export {
   buildNodes,
+  buildNodesFromBrowser,
+  browserFileToNode,
   toFileNode,
   classifyAttachment,
 } from "./adapters/attachment-adapter";

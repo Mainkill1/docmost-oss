@@ -24,6 +24,7 @@ export class AttachmentRepo {
     'creatorId',
     'pageId',
     'spaceId',
+    'folderId',
     'aiChatId',
     'workspaceId',
     'createdAt',
@@ -96,6 +97,9 @@ export class AttachmentRepo {
       includeDeleted?: boolean;
       limit?: number;
       cursor?: string;
+      // undefined = no folder filter; null = only root (unfiled) attachments;
+      // string = only attachments in that folder.
+      folderId?: string | null;
       trx?: KyselyTransaction;
     },
   ) {
@@ -104,6 +108,7 @@ export class AttachmentRepo {
     let query = db
       .selectFrom('attachments')
       .leftJoin('users as creator', 'creator.id', 'attachments.creatorId')
+      .leftJoin('fileFolders as folder', 'folder.id', 'attachments.folderId')
       .select([
         'attachments.id',
         'attachments.fileName',
@@ -115,11 +120,13 @@ export class AttachmentRepo {
         'attachments.creatorId',
         'attachments.pageId',
         'attachments.spaceId',
+        'attachments.folderId',
         'attachments.aiChatId',
         'attachments.workspaceId',
         'attachments.createdAt',
         'attachments.updatedAt',
         'attachments.deletedAt',
+        'folder.path as folderPath',
         'creator.id as creatorUserId',
         'creator.name as creatorName',
         'creator.email as creatorEmail',
@@ -127,6 +134,13 @@ export class AttachmentRepo {
       ])
       .where('attachments.pageId', '=', pageId)
       .where('attachments.workspaceId', '=', workspaceId);
+
+    if (opts?.folderId !== undefined) {
+      query =
+        opts.folderId === null
+          ? query.where('attachments.folderId', 'is', null)
+          : query.where('attachments.folderId', '=', opts.folderId);
+    }
 
     if (!opts?.includeDeleted) {
       query = query.where('attachments.deletedAt', 'is', null);
@@ -205,6 +219,19 @@ export class AttachmentRepo {
     return await this.db
       .updateTable('attachments')
       .set({ fileName, updatedAt: new Date() })
+      .where('id', '=', attachmentId)
+      .where('deletedAt', 'is', null)
+      .returning(this.baseFields)
+      .executeTakeFirst();
+  }
+
+  async moveAttachmentToFolder(
+    attachmentId: string,
+    folderId: string | null,
+  ): Promise<Attachment> {
+    return await this.db
+      .updateTable('attachments')
+      .set({ folderId, updatedAt: new Date() })
       .where('id', '=', attachmentId)
       .where('deletedAt', 'is', null)
       .returning(this.baseFields)

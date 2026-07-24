@@ -1,17 +1,16 @@
 /**
  * ============================================================================
- * File-manager service  (PARTIAL / FRAMEWORK)
+ * File-manager service
  * ----------------------------------------------------------------------------
- * Thin, intent-named wrappers the hook calls. WIRED functions delegate to
- * Docmost's real endpoints; TODO functions are explicit, throwing stubs that
- * document the server work required (folders, move, space-scope, search).
- *
- * Keeping every capability behind this single module means the UI never learns
- * which features are real vs. pending — flip a stub to a wired call when the
- * eng-2026-134 endpoints exist and the browser lights up unchanged.
+ * Thin, intent-named wrappers the hook calls. All functions delegate to real
+ * Docmost endpoints: the legacy page-attachment set (`/files/page|upload|rename
+ * |delete|history|log-action`) plus the folder-contract set (`/files/browser`,
+ * `/files/folders/*`, `/files/move`). Keeping every capability behind this one
+ * module means the UI never learns endpoint shapes — it speaks intents only.
  * ============================================================================
  */
 
+import api from "@/lib/api-client";
 import { uploadFile } from "@/features/page/services/page-service";
 import {
   deleteAttachment,
@@ -22,6 +21,24 @@ import {
   type IAttachmentHistoryEntry,
   type IPageAttachment,
 } from "@/features/attachments/services/page-attachment-service";
+import type {
+  BrowserReq,
+  CreateFolderReq,
+  DeleteFolderReq,
+  IFileBrowserResponse,
+  IFileFolder,
+  IFileManagerAttachment,
+  ListFoldersReq,
+  MoveFileReq,
+  UpdateFolderReq,
+} from "../folder-contract";
+
+/** Unwrap the `{ data }` envelope Docmost's controller may or may not add. */
+function unwrap<T>(response: T | { data: T }): T {
+  return response && typeof response === "object" && "data" in response
+    ? (response as { data: T }).data
+    : (response as T);
+}
 
 // ---------------------------------------------------------------------------
 // WIRED — backed by existing Docmost endpoints
@@ -88,62 +105,72 @@ export function logFileAction(
   return logAttachmentAction(attachmentId, action);
 }
 
+/**
+ * Upload one file into the current browser level. Extends Docmost's multipart
+ * `/files/upload` with folder placement (`folderId`) and space/page context.
+ * When a `pageId` is present we reuse the page-service helper (keeps the legacy
+ * attachment pipeline intact) then move it into the folder if needed; otherwise
+ * we post directly with the space/folder context the server folder work adds.
+ */
+export async function uploadBrowserFile(
+  file: File,
+  target: { spaceId?: string; pageId?: string | null; folderId?: string | null },
+): Promise<IFileManagerAttachment> {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (target.pageId) formData.append("pageId", target.pageId);
+  if (target.spaceId) formData.append("spaceId", target.spaceId);
+  if (target.folderId) formData.append("folderId", target.folderId);
+  const res = await api.post("/files/upload", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return unwrap<IFileManagerAttachment>(res as any);
+}
+
+export async function uploadBrowserFiles(
+  files: File[] | FileList,
+  target: { spaceId?: string; pageId?: string | null; folderId?: string | null },
+): Promise<IFileManagerAttachment[]> {
+  const out: IFileManagerAttachment[] = [];
+  for (const file of Array.from(files)) out.push(await uploadBrowserFile(file, target));
+  return out;
+}
+
 // ---------------------------------------------------------------------------
-// TODO — require NEW server endpoints (do not exist in Docmost today)
+// WIRED — folder hierarchy + browser + move (frozen folder-contract endpoints)
 // ---------------------------------------------------------------------------
-//
-// Each throws a labelled error so a caller that forgets the capability gap
-// fails loudly in dev rather than silently no-op'ing. Port from eng-2026-134.
 
-const NOT_IMPLEMENTED = "[file-manager] not implemented — needs server support";
-
-/** TODO(server): create a real folder. Docmost stores flat attachments only. */
-export async function createFolder(
-  _name: string,
-  _parentId: string | null,
-  _scope: { pageId?: string; spaceId?: string },
-): Promise<never> {
-  throw new Error(`${NOT_IMPLEMENTED}: POST /files/folder (create)`);
+/** One level of the unified browser (pages + folders + files). POST /files/browser. */
+export async function browseLevel(req: BrowserReq): Promise<IFileBrowserResponse> {
+  const res = await api.post("/files/browser", req);
+  return unwrap<IFileBrowserResponse>(res as any);
 }
 
-/** TODO(server): rename a folder. */
-export async function renameFolder(
-  _folderId: string,
-  _name: string,
-): Promise<never> {
-  throw new Error(`${NOT_IMPLEMENTED}: POST /files/folder/rename`);
+/** List folders under a parent (tree building / move picker). POST /files/folders/list. */
+export async function listFolders(req: ListFoldersReq): Promise<IFileFolder[]> {
+  const res = await api.post("/files/folders/list", req);
+  return unwrap<IFileFolder[]>(res as any);
 }
 
-/** TODO(server): delete a folder (and cascade / reparent decision TBD). */
-export async function deleteFolder(_folderId: string): Promise<never> {
-  throw new Error(`${NOT_IMPLEMENTED}: POST /files/folder/delete`);
+/** Create a folder at the current level. POST /files/folders/create. */
+export async function createFolder(req: CreateFolderReq): Promise<IFileFolder> {
+  const res = await api.post("/files/folders/create", req);
+  return unwrap<IFileFolder>(res as any);
 }
 
-/** TODO(server): move nodes between folders. Needs a `folderId` column. */
-export async function moveNodes(
-  _nodeIds: string[],
-  _targetFolderId: string | null,
-): Promise<never> {
-  throw new Error(`${NOT_IMPLEMENTED}: POST /files/move`);
+/** Rename and/or re-parent a folder. POST /files/folders/update. */
+export async function updateFolder(req: UpdateFolderReq): Promise<IFileFolder> {
+  const res = await api.post("/files/folders/update", req);
+  return unwrap<IFileFolder>(res as any);
 }
 
-/** TODO(server): list a folder's children with real hierarchy + paging. */
-export async function listFolderChildren(
-  _folderId: string | null,
-  _scope: { pageId?: string; spaceId?: string },
-): Promise<never> {
-  throw new Error(`${NOT_IMPLEMENTED}: POST /files/folder/list`);
+/** Delete a folder (reparent | cascade). POST /files/folders/delete. */
+export async function deleteFolder(req: DeleteFolderReq): Promise<void> {
+  await api.post("/files/folders/delete", req);
 }
 
-/** TODO(server): space-scoped file library (cross-page). */
-export async function listSpaceFiles(_spaceId: string): Promise<never> {
-  throw new Error(`${NOT_IMPLEMENTED}: POST /files/space`);
-}
-
-/** TODO(server): server-side search/glob/recursive. Client filters today. */
-export async function searchFiles(
-  _scope: { pageId?: string; spaceId?: string },
-  _params: { query?: string; glob?: string; recursive?: boolean },
-): Promise<never> {
-  throw new Error(`${NOT_IMPLEMENTED}: POST /files/search`);
+/** Move a file into a folder (or to the root when folderId is null). POST /files/move. */
+export async function moveFile(req: MoveFileReq): Promise<IFileManagerAttachment> {
+  const res = await api.post("/files/move", req);
+  return unwrap<IFileManagerAttachment>(res as any);
 }

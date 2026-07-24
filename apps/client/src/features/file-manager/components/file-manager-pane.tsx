@@ -1,11 +1,8 @@
 /**
  * Main pane — switches between list/grid renderers and feeds them one shared
  * selection model (owned by the shell) so navigation stays consistent across
- * view modes. Clicks and keys route through the same model.
- *
- * DnD SEAM: `pragmatic-drag-and-drop` wiring (drag files onto folders to move,
- * marquee drag-select) mounts here later — the selection model + node geometry
- * it needs are already in place; the handlers are documented TODOs.
+ * view modes. Clicks, keys, per-node menus and drag-and-drop all route through
+ * the same model + action callbacks.
  */
 
 import { useCallback } from "react";
@@ -15,9 +12,10 @@ import { IconFolderOpen } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { FileListView } from "./file-list-view";
 import { FileGridView } from "./file-grid-view";
+import type { FileNodeActions, FileNodeDndProps } from "./file-view-props";
 import type { SelectionModel } from "../hooks/use-selection-model";
 import {
-  isFolder,
+  isContainer,
   type FileManagerNode,
   type FileManagerViewMode,
 } from "../types/file-manager.types";
@@ -30,9 +28,12 @@ export interface FileManagerPaneProps {
   selection: SelectionModel;
   onKeyDown: (e: KeyboardEvent<HTMLElement>) => void;
   onColumnsChange: (columns: number) => void;
-  /** Descend into a folder / open a file for preview. */
-  onOpenFolder: (folderId: string) => void;
+  /** Descend into a page/folder container. */
+  onOpenContainer: (node: FileManagerNode) => void;
+  /** Open a file for preview. */
   onOpenFile: (node: FileManagerNode) => void;
+  actions: FileNodeActions;
+  dnd: FileNodeDndProps;
 }
 
 export function FileManagerPane(props: FileManagerPaneProps) {
@@ -41,7 +42,7 @@ export function FileManagerPane(props: FileManagerPaneProps) {
 
   const openNode = useCallback(
     (node: FileManagerNode) => {
-      if (isFolder(node)) props.onOpenFolder(node.id);
+      if (isContainer(node)) props.onOpenContainer(node);
       else props.onOpenFile(node);
     },
     [props],
@@ -54,7 +55,7 @@ export function FileManagerPane(props: FileManagerPaneProps) {
     ) => {
       selection.select(node.id, modifiers);
       // plain single-click on a file also targets the details panel
-      if (!modifiers.ctrl && !modifiers.shift && !modifiers.meta && !isFolder(node)) {
+      if (!modifiers.ctrl && !modifiers.shift && !modifiers.meta && !isContainer(node)) {
         props.onOpenFile(node);
       }
     },
@@ -83,7 +84,7 @@ export function FileManagerPane(props: FileManagerPaneProps) {
         <Stack align="center" gap="xs">
           <IconFolderOpen size={40} color="var(--mantine-color-dimmed)" />
           <Text size="sm" c="dimmed">
-            {t("No files here yet")}
+            {t("Nothing here yet")}
           </Text>
         </Stack>
       </Center>
@@ -96,6 +97,8 @@ export function FileManagerPane(props: FileManagerPaneProps) {
     onOpen: openNode,
     onNodeClick: handleNodeClick,
     onKeyDown: props.onKeyDown,
+    actions: props.actions,
+    dnd: props.dnd,
   };
 
   return props.viewMode === "grid" ? (

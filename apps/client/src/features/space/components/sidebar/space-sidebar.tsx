@@ -12,6 +12,7 @@ import {
   IconEye,
   IconEyeOff,
   IconFileExport,
+  IconFolders,
   IconHome,
   IconPlus,
   IconSearch,
@@ -155,6 +156,27 @@ export function SpaceSidebar() {
                   stroke={2}
                 />
                 <span>{t("Search")}</span>
+              </div>
+            </UnstyledButton>
+
+            <UnstyledButton
+              component={Link}
+              to={`${getSpaceUrl(spaceSlug)}/files-browser`}
+              className={clsx(
+                classes.menu,
+                location.pathname.toLowerCase() ===
+                  `${getSpaceUrl(spaceSlug)}/files-browser`
+                  ? classes.activeButton
+                  : "",
+              )}
+            >
+              <div className={classes.menuItemInner}>
+                <IconFolders
+                  size={18}
+                  className={classes.menuItemIcon}
+                  stroke={2}
+                />
+                <span>{t("Files")}</span>
               </div>
             </UnstyledButton>
 

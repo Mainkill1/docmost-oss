@@ -10,6 +10,7 @@ import {
   Box,
   Divider,
   Group,
+  Loader,
   Stack,
   Text,
   Tooltip,
@@ -17,6 +18,7 @@ import {
 import { IconCopy, IconDownload, IconX } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 import { formatBytes } from "@/lib";
+import { useAttachmentHistoryQuery } from "@/features/attachments/queries/page-attachment-query";
 import { FileIcon } from "./file-icon";
 import { getPreviewProvider } from "../registry/preview-registry";
 import {
@@ -24,6 +26,46 @@ import {
   type FileManagerNode,
   type FileNode,
 } from "../types/file-manager.types";
+
+function formatEvent(event: string) {
+  return event.replace(/[_-]+/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
+/** File activity feed backed by the existing POST /files/history endpoint. */
+function FileActivity({ file }: { file: FileNode }) {
+  const { t } = useTranslation();
+  const history = useAttachmentHistoryQuery(file.id);
+  const items = history.data?.items ?? [];
+
+  return (
+    <Stack gap={6}>
+      <Text size="xs" fw={600} c="dimmed" tt="uppercase">
+        {t("Activity")}
+      </Text>
+      {history.isLoading ? (
+        <Group justify="center" py="sm">
+          <Loader size="xs" />
+        </Group>
+      ) : items.length === 0 ? (
+        <Text size="xs" c="dimmed">
+          {t("No activity recorded")}
+        </Text>
+      ) : (
+        items.slice(0, 20).map((entry) => (
+          <Stack key={entry.id} gap={0}>
+            <Text size="xs" fw={500}>
+              {formatEvent(entry.event)}
+            </Text>
+            <Text size="10px" c="dimmed">
+              {new Date(entry.createdAt).toLocaleString()} ·{" "}
+              {entry.actor?.name || entry.actor?.email || entry.actorType}
+            </Text>
+          </Stack>
+        ))
+      )}
+    </Stack>
+  );
+}
 
 export interface FileDetailsPanelProps {
   node: FileManagerNode | null;
@@ -117,6 +159,13 @@ export function FileDetailsPanel(props: FileDetailsPanelProps) {
           />
         )}
       </Stack>
+
+      {file && (
+        <>
+          <Divider />
+          <FileActivity file={file} />
+        </>
+      )}
 
       {file && (
         <Group gap="xs" mt="auto">

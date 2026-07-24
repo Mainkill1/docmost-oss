@@ -1,45 +1,49 @@
 /**
  * ============================================================================
- * useFileManager  (framework — data/nav/selection wired; folder mutations TODO)
+ * useFileManager — the stateful brain (Docmost-native, real hierarchy)
  * ----------------------------------------------------------------------------
- * The single stateful brain of the feature. It:
- *   - loads attachments for the scope (page today) via the existing query,
- *   - adapts them to nodes + synthesises virtual folders,
- *   - owns view mode / sort / filter / folder-stack (breadcrumb) navigation,
- *   - derives the ordered, filtered, sorted node list the views render,
- *   - owns the selection model, and
- *   - exposes actions: upload/rename/delete/download/copyLink are WIRED;
- *     createFolder/move are TODO stubs (need server hierarchy).
+ * Drives the unified page/folder/file browser:
+ *   - resolves the current LEVEL from a navigation stack of crumbs, each
+ *     carrying a (pageId, folderId) location the server's /files/browser needs,
+ *   - fetches that level (pages + folders + files) and adapts it to nodes,
+ *   - owns view mode / sort / filter / breadcrumb navigation + selection target,
+ *   - exposes every operation as a TanStack mutation with optimistic cache
+ *     patches + invalidation: upload, rename (file & folder), delete (files bulk,
+ *     folder reparent/cascade), move (files & folders), create folder.
  *
- * Views are dumb: they receive `nodes`, `selection`, and callbacks. Swapping
- * the data source (space scope, real folders) touches only this hook + adapter.
+ * Pages are navigable containers (open re-roots the browser at that page) but
+ * are not rename/delete/move targets here — the file browser organizes a page's
+ * attachments, it does not restructure the wiki tree.
  * ============================================================================
  */
 
 import { useCallback, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { queryClient } from "@/main.tsx";
-import {
-  buildNodes,
-  isVirtualFolderId,
-  virtualFolderName,
-} from "../adapters/attachment-adapter";
+import { buildNodesFromBrowser } from "../adapters/attachment-adapter";
 import { registerDefaultPreviews } from "../registry/default-previews";
 import {
-  deleteFiles,
-  listPageFiles,
+  browseLevel,
+  createFolder as createFolderReq,
+  deleteFile,
+  deleteFolder as deleteFolderReq,
   logFileAction,
+  moveFile,
   renameFile,
-  uploadPageFiles,
+  updateFolder,
+  uploadBrowserFiles,
 } from "../services/file-manager-service";
+import type { IFileBrowserResponse } from "../folder-contract";
 import {
   DEFAULT_FILTER,
   DEFAULT_SORT,
   DEFAULT_VIEW_MODE,
   isFile,
   isFolder,
+  isPage,
   type FileManagerCrumb,
   type FileManagerFilter,
+  type FileManagerLocation,
   type FileManagerNode,
   type FileManagerScope,
   type FileManagerSort,
@@ -52,8 +56,8 @@ registerDefaultPreviews();
 
 export interface UseFileManagerOptions {
   scope: FileManagerScope;
-  /** Client-side virtual folders on/off (until server hierarchy lands). */
-  enableVirtualFolders?: boolean;
+  /** Label for the root crumb (e.g. the space name). Defaults to "Files". */
+  rootName?: string;
   initialViewMode?: FileManagerViewMode;
   initialSort?: FileManagerSort;
   readOnly?: boolean;
@@ -68,9 +72,9 @@ export interface FileManagerController {
   refetch: () => void;
   // navigation
   crumbs: FileManagerCrumb[];
-  currentFolderId: string | null;
-  openFolder: (folderId: string | null) => void;
-  goToCrumb: (id: string | null) => void;
+  currentLocation: FileManagerLocation;
+  openFolder: (nodeId: string) => void;
+  goToCrumb: (id: string) => void;
   // view state
   viewMode: FileManagerViewMode;
   setViewMode: (m: FileManagerViewMode) => void;
@@ -81,34 +85,49 @@ export interface FileManagerController {
   // details/preview target
   detailNode: FileManagerNode | null;
   setDetailNode: (n: FileManagerNode | null) => void;
-  // actions (see module note for WIRED vs TODO)
+  // capabilities
   readOnly: boolean;
   isBusy: boolean;
+  /** Attachments belong to a page — upload is possible only inside one. */
+  uploadEnabled: boolean;
+  spaceId: string | undefined;
+  // actions
   uploadFiles: (files: FileList | File[]) => Promise<void>;
   renameNode: (node: FileManagerNode, nextName: string) => Promise<void>;
-  deleteNodes: (nodes: FileManagerNode[]) => Promise<void>;
+  deleteNodes: (
+    nodes: FileManagerNode[],
+    folderStrategy?: "reparent" | "cascade",
+  ) => Promise<void>;
   downloadFile: (node: FileNode) => void;
   copyLink: (node: FileNode) => Promise<string | null>;
   createFolder: (name: string) => Promise<void>;
-  moveNodes: (nodes: FileManagerNode[], targetFolderId: string | null) => Promise<void>;
+  moveNodes: (
+    nodes: FileManagerNode[],
+    targetFolderId: string | null,
+  ) => Promise<void>;
 }
+
+const KIND_ORDER: Record<FileManagerNode["kind"], number> = {
+  page: 0,
+  folder: 1,
+  file: 2,
+};
 
 function sortNodes(
   nodes: FileManagerNode[],
   sort: FileManagerSort,
 ): FileManagerNode[] {
   const dir = sort.direction === "asc" ? 1 : -1;
-  // Folders always float above files, then the chosen key applies.
+  // Containers (pages, then folders) always float above files.
   return [...nodes].sort((a, b) => {
-    if (a.kind !== b.kind) return a.kind === "folder" ? -1 : 1;
+    if (a.kind !== b.kind) return KIND_ORDER[a.kind] - KIND_ORDER[b.kind];
     let cmp = 0;
     switch (sort.key) {
       case "name":
         cmp = a.name.localeCompare(b.name);
         break;
       case "size":
-        cmp =
-          (isFile(a) ? a.sizeBytes : 0) - (isFile(b) ? b.sizeBytes : 0);
+        cmp = (isFile(a) ? a.sizeBytes : 0) - (isFile(b) ? b.sizeBytes : 0);
         break;
       case "type":
         cmp = (isFile(a) ? a.typeGroup : "").localeCompare(
@@ -129,72 +148,108 @@ export function useFileManager(
 ): FileManagerController {
   const {
     scope,
-    enableVirtualFolders = true,
+    rootName = "Files",
     initialViewMode = DEFAULT_VIEW_MODE,
     initialSort = DEFAULT_SORT,
     readOnly = false,
   } = options;
 
-  const [folderStack, setFolderStack] = useState<FileManagerCrumb[]>([]);
+  const spaceId = scope.spaceId;
+
+  // The navigation stack always begins with the scope root.
+  const [stack, setStack] = useState<FileManagerCrumb[]>(() => [
+    {
+      id: "root",
+      name: rootName,
+      kind: scope.pageId && !scope.spaceId ? "page" : "root",
+      location: { pageId: scope.pageId ?? null, folderId: scope.folderId ?? null },
+    },
+  ]);
+
   const [viewMode, setViewMode] = useState<FileManagerViewMode>(initialViewMode);
   const [sort, setSort] = useState<FileManagerSort>(initialSort);
   const [filter, setFilterState] = useState<FileManagerFilter>(DEFAULT_FILTER);
   const [detailNode, setDetailNode] = useState<FileManagerNode | null>(null);
-  const [isBusy, setIsBusy] = useState(false);
 
-  const pageId = scope.pageId;
-  const currentFolderId = folderStack[folderStack.length - 1]?.id ?? null;
+  const current = stack[stack.length - 1];
+  const currentLocation = current.location;
 
-  const queryKey = ["file-manager", "page", pageId] as const;
+  const browserQueryKey = useMemo(
+    () =>
+      [
+        "file-manager",
+        "browser",
+        spaceId ?? null,
+        currentLocation.pageId,
+        currentLocation.folderId,
+      ] as const,
+    [spaceId, currentLocation.pageId, currentLocation.folderId],
+  );
+
   const query = useQuery({
-    queryKey,
-    queryFn: () => listPageFiles(pageId as string),
-    enabled: !!pageId,
+    queryKey: browserQueryKey,
+    queryFn: () =>
+      browseLevel({
+        spaceId: spaceId as string,
+        pageId: currentLocation.pageId ?? undefined,
+        folderId: currentLocation.folderId,
+      }),
+    enabled: !!spaceId || !!currentLocation.pageId,
   });
 
-  const attachments = query.data ?? [];
-
   const nodes = useMemo(() => {
-    const built = buildNodes(attachments, currentFolderId, enableVirtualFolders);
-    // client-side filter (server glob/search is TODO)
+    const built = buildNodesFromBrowser(query.data);
     const q = filter.query.trim().toLowerCase();
     const filtered = built.filter((n) => {
       if (q && !n.name.toLowerCase().includes(q)) return false;
+      // type filter only narrows files; containers always show.
       if (filter.typeGroup !== "all" && isFile(n) && n.typeGroup !== filter.typeGroup)
         return false;
-      // folders are always shown regardless of type filter
       return true;
     });
     return sortNodes(filtered, sort);
-  }, [attachments, currentFolderId, enableVirtualFolders, filter, sort]);
+  }, [query.data, filter, sort]);
 
   const orderedIds = useMemo(() => nodes.map((n) => n.id), [nodes]);
+  const crumbs = stack;
 
-  const crumbs = useMemo<FileManagerCrumb[]>(
-    () => [{ id: null, name: "Files" }, ...folderStack],
-    [folderStack],
-  );
+  // -- navigation -------------------------------------------------------------
 
   const openFolder = useCallback(
-    (folderId: string | null) => {
-      if (folderId == null) {
-        setFolderStack([]);
-        return;
+    (nodeId: string) => {
+      const node = nodes.find((n) => n.id === nodeId);
+      if (!node) return;
+      if (isPage(node)) {
+        setStack((s) => [
+          ...s,
+          {
+            id: `page:${node.pageId}`,
+            name: node.name,
+            kind: "page",
+            location: { pageId: node.pageId, folderId: null },
+          },
+        ]);
+      } else if (isFolder(node) && node.folder) {
+        setStack((s) => [
+          ...s,
+          {
+            id: `folder:${node.folder!.id}`,
+            name: node.name,
+            kind: "folder",
+            location: {
+              pageId: currentLocation.pageId,
+              folderId: node.folder!.id,
+            },
+            folderId: node.folder!.id,
+          },
+        ]);
       }
-      const name = isVirtualFolderId(folderId)
-        ? virtualFolderName(folderId)
-        : (nodes.find((n) => n.id === folderId)?.name ?? "Folder");
-      setFolderStack((s) => [...s, { id: folderId, name }]);
     },
-    [nodes],
+    [nodes, currentLocation.pageId],
   );
 
-  const goToCrumb = useCallback((id: string | null) => {
-    if (id == null) {
-      setFolderStack([]);
-      return;
-    }
-    setFolderStack((s) => {
+  const goToCrumb = useCallback((id: string) => {
+    setStack((s) => {
       const idx = s.findIndex((c) => c.id === id);
       return idx >= 0 ? s.slice(0, idx + 1) : s;
     });
@@ -205,64 +260,208 @@ export function useFileManager(
   }, []);
 
   const refetch = useCallback(() => {
-    query.refetch();
+    void query.refetch();
   }, [query]);
 
   const invalidate = useCallback(() => {
-    queryClient.invalidateQueries({ queryKey: ["file-manager", "page", pageId] });
-    // keep the legacy page-files list in sync too
-    queryClient.invalidateQueries({ queryKey: ["page-attachments", pageId] });
-  }, [pageId]);
+    queryClient.invalidateQueries({
+      predicate: (q) =>
+        Array.isArray(q.queryKey) &&
+        q.queryKey[0] === "file-manager" &&
+        q.queryKey[1] === "browser",
+    });
+    if (currentLocation.pageId) {
+      queryClient.invalidateQueries({
+        queryKey: ["page-attachments", currentLocation.pageId],
+      });
+    }
+  }, [currentLocation.pageId]);
 
-  // -- actions ----------------------------------------------------------------
+  /** Optimistically edit just the current level's cached nodes. */
+  const patchLevel = useCallback(
+    (mutator: (nodes: IFileBrowserResponse["nodes"]) => IFileBrowserResponse["nodes"]) => {
+      queryClient.setQueryData<IFileBrowserResponse>(browserQueryKey, (old) =>
+        old ? { ...old, nodes: mutator(old.nodes) } : old,
+      );
+    },
+    [browserQueryKey],
+  );
+
+  // -- mutations --------------------------------------------------------------
+
+  const uploadMut = useMutation({
+    mutationFn: (files: FileList | File[]) =>
+      uploadBrowserFiles(files, {
+        spaceId,
+        pageId: currentLocation.pageId,
+        folderId: currentLocation.folderId,
+      }),
+    onSuccess: () => invalidate(),
+  });
+
+  const createFolderMut = useMutation({
+    mutationFn: (name: string) =>
+      createFolderReq({
+        spaceId: spaceId as string,
+        pageId: currentLocation.pageId ?? undefined,
+        parentId: currentLocation.folderId,
+        name,
+        scope: currentLocation.pageId ? "page" : "space",
+      }),
+    onSuccess: () => invalidate(),
+  });
+
+  const renameMut = useMutation({
+    mutationFn: async (vars: { node: FileManagerNode; name: string }) => {
+      const { node, name } = vars;
+      if (isFile(node)) {
+        await renameFile(node.id, name);
+      } else if (isFolder(node) && node.folder) {
+        await updateFolder({ folderId: node.folder.id, name });
+      } else {
+        throw new Error("This item cannot be renamed here");
+      }
+    },
+    onMutate: async (vars) => {
+      await queryClient.cancelQueries({ queryKey: browserQueryKey });
+      const prev = queryClient.getQueryData(browserQueryKey);
+      patchLevel((ns) =>
+        ns.map((n) =>
+          n.id === vars.node.id
+            ? ({ ...n, name: vars.name } as (typeof ns)[number])
+            : n,
+        ),
+      );
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(browserQueryKey, ctx.prev);
+    },
+    onSettled: () => invalidate(),
+  });
+
+  const deleteMut = useMutation({
+    mutationFn: async (vars: {
+      nodes: FileManagerNode[];
+      folderStrategy: "reparent" | "cascade";
+    }) => {
+      for (const node of vars.nodes) {
+        if (isFile(node)) {
+          await deleteFile(node.id);
+        } else if (isFolder(node) && node.folder) {
+          await deleteFolderReq({
+            folderId: node.folder.id,
+            strategy: vars.folderStrategy,
+          });
+        }
+        // pages are never deleted from the file browser.
+      }
+    },
+    onMutate: async (vars) => {
+      await queryClient.cancelQueries({ queryKey: browserQueryKey });
+      const prev = queryClient.getQueryData(browserQueryKey);
+      const ids = new Set(
+        vars.nodes.filter((n) => !isPage(n)).map((n) => n.id),
+      );
+      patchLevel((ns) => ns.filter((n) => !ids.has(n.id)));
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(browserQueryKey, ctx.prev);
+    },
+    onSettled: () => invalidate(),
+  });
+
+  const moveMut = useMutation({
+    mutationFn: async (vars: {
+      nodes: FileManagerNode[];
+      targetFolderId: string | null;
+    }) => {
+      for (const node of vars.nodes) {
+        if (isFile(node)) {
+          await moveFile({ attachmentId: node.id, folderId: vars.targetFolderId });
+        } else if (isFolder(node) && node.folder) {
+          await updateFolder({
+            folderId: node.folder.id,
+            parentId: vars.targetFolderId,
+          });
+        }
+        // pages can't be moved (no page semantics in the move contract).
+      }
+    },
+    onMutate: async (vars) => {
+      await queryClient.cancelQueries({ queryKey: browserQueryKey });
+      const prev = queryClient.getQueryData(browserQueryKey);
+      // Moving into a child target removes the node from the current level.
+      const movable = new Set(
+        vars.nodes.filter((n) => !isPage(n)).map((n) => n.id),
+      );
+      if (vars.targetFolderId !== currentLocation.folderId) {
+        patchLevel((ns) => ns.filter((n) => !movable.has(n.id)));
+      }
+      return { prev };
+    },
+    onError: (_e, _v, ctx) => {
+      if (ctx?.prev) queryClient.setQueryData(browserQueryKey, ctx.prev);
+    },
+    onSettled: () => invalidate(),
+  });
+
+  // -- action wrappers --------------------------------------------------------
+
+  const uploadEnabled = !readOnly && !!currentLocation.pageId;
 
   const uploadFiles = useCallback(
     async (files: FileList | File[]) => {
-      if (readOnly || !pageId) return;
-      setIsBusy(true);
-      try {
-        await uploadPageFiles(files, pageId);
-        invalidate();
-      } finally {
-        setIsBusy(false);
-      }
+      if (!uploadEnabled) return;
+      await uploadMut.mutateAsync(files);
     },
-    [invalidate, pageId, readOnly],
+    [uploadEnabled, uploadMut],
   );
 
   const renameNode = useCallback(
     async (node: FileManagerNode, nextName: string) => {
-      if (readOnly) return;
-      if (isFolder(node)) {
-        // TODO(server): folder rename. Virtual folders are not renamable.
-        throw new Error("Folder rename requires server folder support");
-      }
-      setIsBusy(true);
-      try {
-        await renameFile(node.id, nextName);
-        invalidate();
-      } finally {
-        setIsBusy(false);
-      }
+      if (readOnly || isPage(node)) return;
+      const name = nextName.trim();
+      if (!name || name === node.name) return;
+      await renameMut.mutateAsync({ node, name });
     },
-    [invalidate, readOnly],
+    [readOnly, renameMut],
   );
 
   const deleteNodes = useCallback(
-    async (targets: FileManagerNode[]) => {
+    async (
+      targets: FileManagerNode[],
+      folderStrategy: "reparent" | "cascade" = "reparent",
+    ) => {
       if (readOnly) return;
-      const fileIds = targets.filter(isFile).map((n) => n.id);
-      // NOTE: folder deletion silently skipped (no server support yet).
-      if (!fileIds.length) return;
-      setIsBusy(true);
-      try {
-        await deleteFiles(fileIds);
-        invalidate();
-      } finally {
-        setIsBusy(false);
-      }
+      const removable = targets.filter((n) => !isPage(n));
+      if (!removable.length) return;
+      await deleteMut.mutateAsync({ nodes: removable, folderStrategy });
     },
-    [invalidate, readOnly],
+    [readOnly, deleteMut],
+  );
+
+  const moveNodes = useCallback(
+    async (targets: FileManagerNode[], targetFolderId: string | null) => {
+      if (readOnly) return;
+      const movable = targets.filter(
+        (n) => !isPage(n) && n.id !== targetFolderId,
+      );
+      if (!movable.length) return;
+      await moveMut.mutateAsync({ nodes: movable, targetFolderId });
+    },
+    [readOnly, moveMut],
+  );
+
+  const createFolder = useCallback(
+    async (name: string) => {
+      if (readOnly) return;
+      const trimmed = name.trim();
+      if (!trimmed || !spaceId) return;
+      await createFolderMut.mutateAsync(trimmed);
+    },
+    [readOnly, spaceId, createFolderMut],
   );
 
   const downloadFile = useCallback((node: FileNode) => {
@@ -280,18 +479,12 @@ export function useFileManager(
     }
   }, []);
 
-  const createFolder = useCallback(async (_name: string) => {
-    // TODO(server): needs POST /files/folder. Surface to the user as disabled.
-    throw new Error("Create folder requires server folder support");
-  }, []);
-
-  const moveNodes = useCallback(
-    async (_nodes: FileManagerNode[], _targetFolderId: string | null) => {
-      // TODO(server): needs POST /files/move + a folderId column.
-      throw new Error("Move requires server folder support");
-    },
-    [],
-  );
+  const isBusy =
+    uploadMut.isPending ||
+    createFolderMut.isPending ||
+    renameMut.isPending ||
+    deleteMut.isPending ||
+    moveMut.isPending;
 
   return {
     nodes,
@@ -300,7 +493,7 @@ export function useFileManager(
     isError: query.isError,
     refetch,
     crumbs,
-    currentFolderId,
+    currentLocation,
     openFolder,
     goToCrumb,
     viewMode,
@@ -313,6 +506,8 @@ export function useFileManager(
     setDetailNode,
     readOnly,
     isBusy,
+    uploadEnabled,
+    spaceId,
     uploadFiles,
     renameNode,
     deleteNodes,

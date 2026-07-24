@@ -52,6 +52,7 @@ export interface Attachments {
   fileName: string;
   filePath: string;
   fileSize: Int8 | null;
+  folderId: string | null;
   id: Generated<string>;
   mimeType: string | null;
   pageId: string | null;
@@ -61,6 +62,25 @@ export interface Attachments {
   type: string | null;
   updatedAt: Generated<Timestamp>;
   workspaceId: string;
+}
+
+export interface FileFolders {
+  id: Generated<string>;
+  workspaceId: string;
+  spaceId: string;
+  pageId: string | null;
+  parentId: string | null;
+  name: string;
+  description: string | null;
+  scope: Generated<string>;
+  path: Generated<string>;
+  sortOrder: Generated<number>;
+  isArchived: Generated<boolean>;
+  createdAt: Generated<Timestamp>;
+  updatedAt: Generated<Timestamp>;
+  deletedAt: Timestamp | null;
+  createdById: string | null;
+  updatedById: string | null;
 }
 
 export interface Audit {
@@ -672,6 +692,7 @@ export interface DB {
   comments: Comments;
   externalIdentityLinks: ExternalIdentityLinks;
   favorites: Favorites;
+  fileFolders: FileFolders;
   fileTasks: FileTasks;
   groups: Groups;
   groupUsers: GroupUsers;

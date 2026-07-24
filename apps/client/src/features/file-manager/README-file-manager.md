@@ -1,12 +1,30 @@
-# File Manager (PARTIAL / FRAMEWORK)
+# File Manager
 
-A "smooth as butter" file-browser scaffold for the internal-wiki Docmost fork,
-adapted to Docmost's flat, page-scoped attachment model. **This is a foundation,
-not a finished feature.** It compiles clean, renders, navigates, selects, sorts,
-filters, previews, uploads/renames/deletes real files — and marks every
-capability Docmost's backend can't yet satisfy as an explicit TODO seam.
+A "smooth as butter" file-browser for the internal-wiki Docmost fork. It is a
+**unified page/folder/file navigator** (see `folder-contract.ts`): Docmost pages
+are already folder-like, so the browser walks the page tree AND real
+"folders-in-a-page" that organize a page's attachments.
 
-> Not wired to any route. Host it with `<FileManager scope={{ pageId }} />`.
+- **Mounted live** at the space Files route `/s/:spaceSlug/files-browser`
+  (`pages/space/space-files.tsx`, linked from the space sidebar). Host anywhere
+  with `<FileManager scope={{ spaceId }} />` (or `{ pageId }`).
+- Renders, navigates (pages + folders), selects, sorts, filters, previews,
+  and runs every operation (upload / new folder / rename / move / delete /
+  download / copy-link) against real server endpoints with TanStack Query
+  mutations (optimistic + invalidation), keyboard nav, and drag-and-drop move.
+
+## The three node kinds (Docmost-native)
+
+| Kind | Renders as | Opening it | Move/rename/delete here? |
+|---|---|---|---|
+| `page` | page icon + title | re-roots browser at that page (`BrowserReq.pageId`) → its sub-pages + folders + attachments | no (the browser organizes attachments, it doesn't restructure the wiki tree) |
+| `folder` | folder icon | descends into the folder (`BrowserReq.folderId`) → sub-folders + files | **yes** — the value-add |
+| `file` | type icon | opens the preview/details panel | yes (rename/move/delete) |
+
+**Levels:** space root → top-level pages + space folders + space-root files;
+page root → sub-pages + page folders + unfiled attachments; inside a folder →
+sub-folders + files. Breadcrumbs mix `root` / `page` / `folder` crumbs, each
+carrying the `(pageId, folderId)` location `/files/browser` needs.
 
 ---
 
@@ -59,39 +77,47 @@ Query + Virtual, `@tabler/icons-react`. No new dependencies. No `ee/` imports.
 
 ---
 
-## Implemented vs TODO
-
-### Implemented (works today)
+## Implemented (works today)
 - Shell layout: breadcrumb + toolbar + virtualized pane + details/preview panel.
 - Grid **and** list views, both virtualized (handles large collections).
 - Selection model: single / ⌘-toggle / shift-range, order-aware.
 - Keyboard nav: arrows (row hop in grid), shift-extend, Home/End, Enter (open),
   Space (toggle), ⌘/Ctrl-A (all), Delete, Escape.
-- Sort (name/size/modified/type, folders first) and client-side search + type filter.
-- Virtual-folder navigation (breadcrumb stack) from Docmost's `directory` grouping.
-- Preview registry + image / pdf / text providers; details panel with metadata.
-- **Real, wired file actions:** list, upload (multi), rename, delete (bulk),
-  download, copy-link — all against existing Docmost endpoints, with query
-  invalidation that also refreshes the legacy `page-attachments` list.
+- Sort (name/size/modified/type; pages then folders then files) and client-side
+  search + type filter.
+- **Unified navigation** over real pages + folders (`/files/browser`), breadcrumb
+  stack carrying `(pageId, folderId)`.
+- **Real folder operations** (`/files/folders/*`): new folder, rename folder,
+  re-parent (move) folder, delete folder with **reparent | cascade** choice.
+- **Move** files & folders — via the ⋯ / right-click "Move to…" folder-picker
+  modal **and** drag-and-drop (`@atlaskit/pragmatic-drag-and-drop`): drag a node
+  (or a multi-selection) onto a folder tile/row, an ancestor folder crumb, or the
+  root crumb. `/files/move` for files, `/files/folders/update` for folders.
+- **File actions:** upload (multi, into the current page+folder), rename, delete
+  (bulk), download, copy-link. All via TanStack Query mutations with optimistic
+  cache patches + invalidation (also refreshes the legacy `page-attachments`).
+- Preview registry + image / pdf / text providers; details panel with metadata
+  **and a file activity feed** (`/files/history`).
+- Every mutation is optimistic where it matters (rename/delete/move patch the
+  current level instantly, rollback on error); create/upload invalidate.
 
-### TODO — needs NEW server endpoints (throwing stubs in the service)
-| Capability | Stub | Why |
-|---|---|---|
-| Create folder | `createFolder` | Docmost attachments are flat; no folder table/column. |
-| Rename folder | `renameFolder` | ″ |
-| Delete folder | `deleteFolder` | ″ (cascade/reparent policy TBD) |
-| Move node(s) | `moveNodes` | needs a `folderId` column + `POST /files/move`. DnD target seam exists. |
-| Folder children | `listFolderChildren` | real hierarchy + paging. |
-| Space-scoped library | `listSpaceFiles` | cross-page space files; `scope.spaceId` reserved but unwired. |
-| Server search/glob/recursive | `searchFiles` | today filtering is client-side only. |
-
-### Partial / stubbed UX
-- **New-folder toolbar button** renders **disabled** (visible seam) until folders land.
-- **Drag-and-drop** (marquee drag-select + drag-onto-folder to move): the selection
-  model + node geometry are in place; `pragmatic-drag-and-drop` wiring is a documented
-  TODO in `file-manager-pane.tsx`.
-- **Text preview** fetches file content with a 256 KB guardrail; a richer
-  code/office/lightbox provider can register at higher priority.
+## Notes / deferred
+- **Upload targets a page.** Docmost attachments belong to a page, so upload is
+  enabled only inside a page context (page root or a folder within a page); at the
+  pure space root the Upload button is disabled with a tooltip. New-folder works
+  at any level (space folders use `scope: "space"`, page folders `scope: "page"`).
+- **Pages are navigable, not editable here** — the browser organizes attachments;
+  it never renames/moves/deletes wiki pages.
+- **Editor embed (slash-command / Tiptap node): DEFERRED.** The space Files route
+  is the delivered surface. `<FileManager>` is already embeddable
+  (`showDetails={false}`, fixed `height`) to back an editor node later; wiring a
+  slash-command/extension is a clean follow-up (see the reference
+  `packages/editor/.../file-browser` pattern).
+- **Server search/glob/recursive:** filtering is still client-side over the
+  current level; a server search endpoint can replace it additively.
+- **Legacy virtual-folder seam** (`buildNodes` / `directory` grouping in
+  `attachment-adapter.ts`) is retained but unused by the live browser — kept as a
+  fallback for a page-embed that has no `spaceId`.
 
 ---
 

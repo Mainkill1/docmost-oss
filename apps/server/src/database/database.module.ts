@@ -15,6 +15,7 @@ import { PageTransclusionsRepo } from './repos/page-transclusions/page-transclus
 import { PageTransclusionReferencesRepo } from './repos/page-transclusions/page-transclusion-references.repo';
 import { PageHistoryRepo } from './repos/page/page-history.repo';
 import { AttachmentRepo } from './repos/attachment/attachment.repo';
+import { FileFolderRepo } from './repos/file-folder/file-folder.repo';
 import { KyselyDB } from '@docmost/db/types/kysely.types';
 import * as process from 'node:process';
 import { MigrationService } from '@docmost/db/services/migration.service';
@@ -85,6 +86,7 @@ import { normalizePostgresUrl } from '../common/helpers';
     CommentRepo,
     FavoriteRepo,
     AttachmentRepo,
+    FileFolderRepo,
     UserTokenRepo,
     UserSessionRepo,
     BacklinkRepo,
@@ -111,6 +113,7 @@ import { normalizePostgresUrl } from '../common/helpers';
     CommentRepo,
     FavoriteRepo,
     AttachmentRepo,
+    FileFolderRepo,
     UserTokenRepo,
     UserSessionRepo,
     BacklinkRepo,

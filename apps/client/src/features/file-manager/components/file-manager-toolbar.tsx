@@ -1,7 +1,8 @@
 /**
  * Toolbar — view toggle (grid/list), sort menu, type filter, search, upload,
- * new folder. Stateless: reads controller state, calls its setters.
- * New-folder is rendered disabled (Docmost lacks folders) — a visible seam.
+ * new folder. Stateless: reads controller state, calls its setters. Upload is
+ * enabled only inside a page (attachments belong to a page); New folder is
+ * enabled whenever the level is writable.
  */
 
 import { useRef } from "react";
@@ -59,6 +60,8 @@ export interface FileManagerToolbarProps {
   onFilterChange: (patch: Partial<FileManagerFilter>) => void;
   onUpload: (files: FileList) => void;
   onCreateFolder?: () => void;
+  /** Upload is only possible inside a page (attachments belong to a page). */
+  uploadEnabled?: boolean;
   readOnly?: boolean;
   busy?: boolean;
 }
@@ -143,15 +146,10 @@ export function FileManagerToolbar(props: FileManagerToolbarProps) {
         />
         {!props.readOnly && (
           <>
-            {/* New folder: disabled seam until server folders exist. */}
-            <Tooltip
-              label={t("Folders require server support (coming soon)")}
-              withArrow
-            >
+            <Tooltip label={t("New folder")} withArrow>
               <ActionIcon
                 variant="default"
                 size="input-xs"
-                disabled
                 aria-label={t("New folder")}
                 onClick={props.onCreateFolder}
               >
@@ -168,14 +166,21 @@ export function FileManagerToolbar(props: FileManagerToolbarProps) {
                 e.currentTarget.value = "";
               }}
             />
-            <Button
-              size="xs"
-              leftSection={<IconUpload size={14} />}
-              loading={props.busy}
-              onClick={() => inputRef.current?.click()}
+            <Tooltip
+              label={t("Open a page to upload files")}
+              withArrow
+              disabled={props.uploadEnabled !== false}
             >
-              {t("Upload")}
-            </Button>
+              <Button
+                size="xs"
+                leftSection={<IconUpload size={14} />}
+                loading={props.busy}
+                disabled={props.uploadEnabled === false}
+                onClick={() => inputRef.current?.click()}
+              >
+                {t("Upload")}
+              </Button>
+            </Tooltip>
           </>
         )}
       </Group>

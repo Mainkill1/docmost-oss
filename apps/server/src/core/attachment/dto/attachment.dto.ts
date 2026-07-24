@@ -37,6 +37,12 @@ export class PageAttachmentsDto {
   @IsUUID()
   pageId: string;
 
+  // undefined = all attachments on the page; null = only unfiled (root);
+  // uuid = only attachments in that folder.
+  @IsOptional()
+  @IsUUID()
+  folderId?: string | null;
+
   @IsOptional()
   @IsString()
   cursor?: string;

@@ -9,6 +9,7 @@ import {
   IconFileTypePdf,
   IconFileZip,
   IconFolder,
+  IconFileDescription,
   IconMusic,
   IconPhoto,
   IconVideo,
@@ -17,6 +18,7 @@ import {
 import type { ComponentType } from "react";
 import {
   isFolder,
+  isPage,
   type FileManagerNode,
   type FileTypeGroup,
 } from "../types/file-manager.types";
@@ -50,6 +52,9 @@ export function FileIcon({
   node: FileManagerNode;
   size?: number;
 }) {
+  if (isPage(node)) {
+    return <IconFileDescription size={size} color="var(--mantine-color-blue-6)" />;
+  }
   if (isFolder(node)) {
     return <IconFolder size={size} color="var(--mantine-color-yellow-6)" />;
   }

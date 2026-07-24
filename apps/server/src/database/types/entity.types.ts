@@ -32,6 +32,7 @@ import {
   AuthAccounts,
   Shares,
   Favorites,
+  FileFolders,
   FileTasks,
   UserMfa as _UserMFA,
   UserSessions,
@@ -74,6 +75,11 @@ export type UpdatableWorkspaceInvitation = Updateable<
 export type User = Selectable<Users>;
 export type InsertableUser = Insertable<Users>;
 export type UpdatableUser = Updateable<Omit<Users, 'id'>>;
+
+// FileFolder
+export type FileFolder = Selectable<FileFolders>;
+export type InsertableFileFolder = Insertable<FileFolders>;
+export type UpdatableFileFolder = Updateable<Omit<FileFolders, 'id'>>;
 
 // Space
 export type Space = Selectable<Spaces>;
