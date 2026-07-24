@@ -135,6 +135,26 @@ export interface IBaseTypeConversionJob {
   actorId?: string;
 }
 
+/**
+ * Work Unit H — property type-conversion cell rewrite job. Enqueued by
+ * BasePropertyService when a type change crosses storage kinds (needsCellRewrite)
+ * and staged pending_*. The `pendingToken` is the staging identity: the worker
+ * aborts if the property's live `pending_token` no longer matches (a superseding
+ * re-stage or an already-committed conversion). Drained by BaseConversionService.
+ */
+export interface IBasePropertyConvertJob {
+  pageId: string;
+  propertyId: string;
+  pendingToken: string;
+  workspaceId: string;
+  fromType: string;
+  toType: string;
+  // Snapshot of the staged pending_type_options (target choices for name
+  // matching + the committed type_options). The old (source) options are read
+  // live off the property, whose `type` has not flipped yet.
+  pendingTypeOptions?: unknown;
+}
+
 export interface IBaseCellGcJob {
   pageId: string;
   propertyId: string;

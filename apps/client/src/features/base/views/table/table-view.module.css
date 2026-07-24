@@ -46,6 +46,16 @@
   white-space: nowrap;
 }
 
+/* Trailing "+ Add field" affordance in the header row. */
+.addFieldHeader {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  white-space: nowrap;
+}
+
 .headerLabel {
   overflow: hidden;
   text-overflow: ellipsis;

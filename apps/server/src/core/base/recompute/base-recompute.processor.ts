@@ -2,14 +2,20 @@ import { Logger, OnModuleDestroy } from '@nestjs/common';
 import { OnWorkerEvent, Processor, WorkerHost } from '@nestjs/bullmq';
 import { Job } from 'bullmq';
 import { QueueJob, QueueName } from '../../../integrations/queue/constants';
-import { IBaseFormulaRecomputeJob } from '../../../integrations/queue/constants/queue.interface';
+import {
+  IBaseFormulaRecomputeJob,
+  IBasePropertyConvertJob,
+} from '../../../integrations/queue/constants/queue.interface';
 import { BaseRecomputeService } from './base-recompute.service';
+import { BaseConversionService } from '../conversion/base-conversion.service';
 
 /**
- * Worker for the Bases formula-recompute queue (Work Unit C). Delegates each
- * job to {@link BaseRecomputeService.run}, which does the bounded, keyset-batched
- * recompute and emits the started/completed events. Kept thin on purpose — all
- * logic lives in the service so it stays unit-testable without a worker.
+ * Single WorkerHost for the Bases queue. Delegates each job to the owning
+ * service by name — {@link BaseRecomputeService.run} for the bounded formula
+ * recompute (Work Unit C), {@link BaseConversionService.run} for the property
+ * type-conversion cell rewrite (Work Unit H). Kept thin on purpose — all logic
+ * lives in the services so they stay unit-testable without a worker. There is
+ * exactly one WorkerHost bound to BASE_QUEUE; new job kinds add a `case` here.
  */
 @Processor(QueueName.BASE_QUEUE)
 export class BaseRecomputeProcessor
@@ -18,7 +24,10 @@ export class BaseRecomputeProcessor
 {
   private readonly logger = new Logger(BaseRecomputeProcessor.name);
 
-  constructor(private readonly recomputeService: BaseRecomputeService) {
+  constructor(
+    private readonly recomputeService: BaseRecomputeService,
+    private readonly conversionService: BaseConversionService,
+  ) {
     super();
   }
 
@@ -26,6 +35,10 @@ export class BaseRecomputeProcessor
     switch (job.name) {
       case QueueJob.BASE_FORMULA_RECOMPUTE: {
         await this.recomputeService.run(job.data as IBaseFormulaRecomputeJob);
+        break;
+      }
+      case QueueJob.BASE_PROPERTY_CONVERT: {
+        await this.conversionService.run(job.data as IBasePropertyConvertJob);
         break;
       }
     }

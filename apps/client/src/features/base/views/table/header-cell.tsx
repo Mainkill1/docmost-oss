@@ -10,13 +10,21 @@ import {
   type Edge,
 } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
 import { getFieldDescriptor } from "@/features/base/registry/field-registry";
-import type { IBaseProperty } from "@/features/base/types/base.types";
+import type {
+  IBase,
+  IBaseProperty,
+  IBaseView,
+} from "@/features/base/types/base.types";
+import { ConvertingBadge } from "@/features/base/property-ui/converting-badge";
+import { FieldHeaderMenu } from "@/features/base/property-ui/field-header-menu";
 import { MIN_COL_WIDTH } from "./columns";
 import styles from "./table-view.module.css";
 
 const HEADER_DRAG_TYPE = "base-table-column";
 
 export interface HeaderCellProps {
+  base: IBase;
+  view: IBaseView;
   property: IBaseProperty;
   width: number;
   contextId: symbol;
@@ -35,6 +43,8 @@ export interface HeaderCellProps {
  * right drop indicator). Reorder + resize are gated behind `canEdit`.
  */
 export function HeaderCell({
+  base,
+  view,
   property,
   width,
   contextId,
@@ -124,6 +134,8 @@ export function HeaderCell({
     >
       <Icon size={14} />
       <span className={styles.headerLabel}>{property.name}</span>
+      <ConvertingBadge property={property} />
+      <FieldHeaderMenu base={base} view={view} property={property} />
       {canEdit && (
         <div
           className={styles.resizer}

@@ -34,6 +34,7 @@ import {
   useVisibleColumns,
   widthFor,
 } from "./columns";
+import { FieldCreatePopover } from "@/features/base/property-ui/field-create-popover";
 import { HeaderCell } from "./header-cell";
 import { DataRow } from "./data-row";
 import { RowDetailModal } from "./row-detail-modal";
@@ -421,6 +422,8 @@ export function TableView({ base, view, embedded }: BaseViewProps) {
           {columns.map((property) => (
             <HeaderCell
               key={property.id}
+              base={base}
+              view={view}
               property={property}
               width={columnWidths[property.id]}
               contextId={contextId}
@@ -430,6 +433,11 @@ export function TableView({ base, view, embedded }: BaseViewProps) {
               onReorder={handleReorderColumn}
             />
           ))}
+          {canEdit && (
+            <div className={styles.addFieldHeader}>
+              <FieldCreatePopover base={base} />
+            </div>
+          )}
         </div>
 
         {/* Virtualised body */}

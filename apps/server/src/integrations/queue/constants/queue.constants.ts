@@ -86,6 +86,7 @@ export enum QueueJob {
   PDF_EXPORT_CLEANUP = 'pdf-export-cleanup',
 
   BASE_TYPE_CONVERSION = 'base-type-conversion',
+  BASE_PROPERTY_CONVERT = 'base-property-convert',
   BASE_CELL_GC = 'base-cell-gc',
   BASE_FORMULA_RECOMPUTE = 'base-formula-recompute',
 }

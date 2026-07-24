@@ -3,8 +3,12 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { InjectQueue } from '@nestjs/bullmq';
+import { Queue } from 'bullmq';
 import { generateJitteredKeyBetween } from 'fractional-indexing-jittered';
 import { v4 as uuidv4 } from 'uuid';
+import { QueueJob, QueueName } from '../../../integrations/queue/constants';
+import { IBasePropertyConvertJob } from '../../../integrations/queue/constants/queue.interface';
 import {
   generateBasePropertyId,
   generateBaseChoiceId,
@@ -52,6 +56,7 @@ export class BasePropertyService {
     private readonly accessService: BaseAccessService,
     private readonly hooks: BaseHooksService,
     private readonly realtime: BaseRealtimeService,
+    @InjectQueue(QueueName.BASE_QUEUE) private readonly baseQueue: Queue,
   ) {}
 
   async create(
@@ -143,9 +148,21 @@ export class BasePropertyService {
         const dto = propertyToDto(updated);
         this.realtime.emitPropertyUpdated(page.id, dto, input.requestId);
         this.realtime.emitSchemaBumped(page.id, schemaVersion);
-        // GAP (Unit H): enqueue the cell-rewrite job keyed by `token`. Until
-        // that lands, the property advertises pendingType and the conversion is
-        // staged-but-not-applied. jobId is the token the client polls on.
+        // Unit H: enqueue the bounded cell-rewrite job keyed by `token`. The
+        // property advertises pendingType until BaseConversionService rewrites
+        // every row's cell and commits the new type (clearing pending_* and
+        // bumping the schema version, which the client listens for). jobId is
+        // the token the client shows a "converting" state against.
+        const convertJob: IBasePropertyConvertJob = {
+          pageId: page.id,
+          propertyId: existing.id,
+          pendingToken: token,
+          workspaceId: page.workspaceId,
+          fromType: currentType,
+          toType: nextType!,
+          pendingTypeOptions: input.typeOptions ?? {},
+        };
+        await this.baseQueue.add(QueueJob.BASE_PROPERTY_CONVERT, convertJob);
         return { property: dto, jobId: token };
       }
 

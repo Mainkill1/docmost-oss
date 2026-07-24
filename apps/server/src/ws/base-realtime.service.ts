@@ -52,6 +52,18 @@ interface RecomputeEvent {
 }
 
 /**
+ * Completion signal emitted by BaseConversionService (Work Unit H) via
+ * EventEmitter2 once a property type-conversion has rewritten every cell and
+ * committed the new type. Bridged to the base room as `base:schema:bumped`.
+ */
+interface SchemaBumpedEvent {
+  pageId: string;
+  workspaceId: string;
+  propertyId?: string;
+  schemaVersion: number;
+}
+
+/**
  * Bases realtime fan-out (Work Unit I).
  *
  * Replaces the old no-op `BaseRealtimeBridge`. Owns:
@@ -287,6 +299,20 @@ export class BaseRealtimeService {
   // ---------------------------------------------------------------------------
   // Formula recompute bridge (app-global EventEmitter2 -> base room)
   // ---------------------------------------------------------------------------
+
+  /**
+   * A background job (Unit H type-conversion) committed a schema change out of
+   * band. Announce the new version to the base room so clients drop any
+   * "converting" state and refetch; since the conversion rewrote cell data the
+   * granular row events never carried, also nudge a rows refetch.
+   */
+  @OnEvent(EventName.BASE_SCHEMA_BUMPED)
+  onSchemaBumped(event: SchemaBumpedEvent): void {
+    this.emit(event.pageId, OUT.schemaBumped, {
+      schemaVersion: event.schemaVersion,
+    });
+    this.emit(event.pageId, OUT.rowsUpdated, { rowIds: [] as string[] });
+  }
 
   @OnEvent(EventName.BASE_FORMULA_RECOMPUTE_STARTED)
   onRecomputeStarted(event: RecomputeEvent): void {

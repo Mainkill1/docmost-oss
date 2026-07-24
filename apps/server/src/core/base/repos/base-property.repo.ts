@@ -142,6 +142,39 @@ export class BasePropertyRepo {
       .executeTakeFirstOrThrow();
   }
 
+  /**
+   * Commit a staged type conversion (Work Unit H) atomically, guarded by the
+   * staging token: flip the live `type`/`type_options` to the staged kind, clear
+   * the pending_* staging, and bump the property's schema_version — but ONLY
+   * while `pending_token` still equals `token`. Returns undefined when the token
+   * moved (a superseding re-stage won), so the caller can drop the commit.
+   */
+  async commitConversion(
+    pageId: string,
+    propertyId: string,
+    token: string,
+    values: { type: string; typeOptions?: IBaseTypeOptions | null },
+    trx?: KyselyTransaction,
+  ): Promise<BaseProperty | undefined> {
+    return dbOrTx(this.db, trx)
+      .updateTable('baseProperties')
+      .set({
+        type: values.type,
+        typeOptions: jsonbOrNull(values.typeOptions),
+        pendingType: null,
+        pendingTypeOptions: null,
+        pendingToken: null,
+        schemaVersion: sql`schema_version + 1`,
+        updatedAt: new Date(),
+      } as any)
+      .where('pageId', '=', pageId)
+      .where('id', '=', propertyId)
+      .where('pendingToken', '=', token)
+      .where('deletedAt', 'is', null)
+      .returning(this.select())
+      .executeTakeFirst();
+  }
+
   async reorder(
     pageId: string,
     propertyId: string,
