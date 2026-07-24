@@ -1,19 +1,23 @@
 import { Injectable, Logger } from '@nestjs/common';
+import { BaseRecomputeService } from '../recompute/base-recompute.service';
 
 /**
- * Cross-unit hook surface. Unit A calls these on the relevant mutations; the
- * implementations here are deliberate no-ops that Unit C (formula recompute)
- * and Unit I (realtime fan-out) will fill in.
+ * Cross-unit hook surface. Unit A calls these on the relevant mutations. Unit C
+ * (formula recompute) is now wired in; Unit I (realtime fan-out) will fill in
+ * its own emission separately.
  *
- * IMPORTANT (Unit C): `onCellsChanged` / `onSchemaChanged` are where the formula
- * dependency-graph recompute is triggered. Today they only log at debug level.
- * The services already bump `pages.base_schema_version` on structural changes
- * (see BaseService.bumpSchemaVersion) so the client's cache-invalidation signal
- * is correct even before recompute lands.
+ * `onCellsChanged` / `onSchemaChanged` enqueue a bounded formula recompute via
+ * {@link BaseRecomputeService}. They are called on the mutating request path, so
+ * they must stay cheap and non-blocking: the enqueue side no-ops fast for
+ * formula-less bases, and any failure is swallowed (logged) so a recompute
+ * hiccup never fails the user's write. The services also bump
+ * `pages.base_schema_version` on structural changes independently.
  */
 @Injectable()
 export class BaseHooksService {
   private readonly logger = new Logger(BaseHooksService.name);
+
+  constructor(private readonly recompute: BaseRecomputeService) {}
 
   /** Called after row cell values change (create/update/delete rows). */
   onCellsChanged(input: {
@@ -21,17 +25,32 @@ export class BaseHooksService {
     rowIds: string[];
     changedPropertyIds?: string[];
   }): void {
-    // Unit C: enqueue bounded formula recompute for affected rows/props.
-    this.logger.debug(
-      `onCellsChanged base=${input.pageId} rows=${input.rowIds.length} (no-op until Unit C)`,
-    );
+    void this.recompute
+      .enqueueForCells({
+        pageId: input.pageId,
+        rowIds: input.rowIds,
+        changedPropertyIds: input.changedPropertyIds,
+        reason: 'manual',
+      })
+      .catch((err) =>
+        this.logger.error(
+          `onCellsChanged recompute enqueue failed base=${input.pageId}: ${err?.message ?? err}`,
+        ),
+      );
   }
 
   /** Called after the property schema changes (add/remove/type-change). */
   onSchemaChanged(input: { pageId: string; propertyId?: string }): void {
-    // Unit C: recompute formulas whose dependencies/type map changed.
-    this.logger.debug(
-      `onSchemaChanged base=${input.pageId} prop=${input.propertyId ?? '-'} (no-op until Unit C)`,
-    );
+    void this.recompute
+      .enqueueForSchema({
+        pageId: input.pageId,
+        propertyId: input.propertyId,
+        reason: 'formula_edited',
+      })
+      .catch((err) =>
+        this.logger.error(
+          `onSchemaChanged recompute enqueue failed base=${input.pageId}: ${err?.message ?? err}`,
+        ),
+      );
   }
 }

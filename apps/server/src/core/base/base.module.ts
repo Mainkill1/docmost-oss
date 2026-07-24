@@ -14,6 +14,8 @@ import { BasePropertyRepo } from './repos/base-property.repo';
 import { BaseRowRepo } from './repos/base-row.repo';
 import { BaseViewRepo } from './repos/base-view.repo';
 import { ReferencesResolver } from './references/references.resolver';
+import { BaseRecomputeService } from './recompute/base-recompute.service';
+import { BaseRecomputeProcessor } from './recompute/base-recompute.processor';
 
 /**
  * Bases server module (Work Unit A). Owns the `/bases/*` HTTP surface, the
@@ -42,6 +44,8 @@ import { ReferencesResolver } from './references/references.resolver';
     BaseRowRepo,
     BaseViewRepo,
     ReferencesResolver,
+    BaseRecomputeService,
+    BaseRecomputeProcessor,
   ],
   exports: [BaseService, BaseAccessService],
 })
