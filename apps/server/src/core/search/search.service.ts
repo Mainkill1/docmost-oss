@@ -46,7 +46,9 @@ export class SearchService {
         'title',
         'icon',
         'parentPageId',
+        'isBase',
         'creatorId',
+        'lastUpdatedById',
         'createdAt',
         'updatedAt',
         sql<number>`ts_rank(tsv, to_tsquery('english', f_unaccent(${searchQuery})))`.as(
@@ -55,6 +57,14 @@ export class SearchService {
         sql<string>`ts_headline('english', text_content, to_tsquery('english', f_unaccent(${searchQuery})),'MinWords=9, MaxWords=10, MaxFragments=3')`.as(
           'highlight',
         ),
+      ])
+      // Resolve creator + last-editor to {id, name, avatarUrl} via correlated
+      // subqueries (single round-trip, no N+1). Base pages match here too: a
+      // base is a page with is_base=true, and the tsv index weights the page
+      // title (weight 'A'), so bases are findable by name.
+      .select((eb) => [
+        this.pageRepo.withCreator(eb),
+        this.pageRepo.withLastUpdatedBy(eb),
       ])
       .where(
         'tsv',
@@ -146,6 +156,11 @@ export class SearchService {
         result.highlight = result.highlight
           .replace(/\r\n|\r|\n/g, ' ')
           .replace(/\s+/g, ' ');
+      }
+      // Fall back to the creator when a page has never been edited by anyone
+      // (lastUpdatedById null → withLastUpdatedBy resolves to null).
+      if (!result.lastUpdatedBy) {
+        result.lastUpdatedBy = result.creator;
       }
       return result;
     });

@@ -33,7 +33,7 @@ interface SpaceTreeProps {
 
 export default function SpaceTree({ spaceId, readOnly }: SpaceTreeProps) {
   const { t } = useTranslation();
-  const { pageSlug } = useParams();
+  const { pageSlug, pageId } = useParams();
   const [data, setData] = useAtom(treeDataAtom);
   const { handleMove } = useTreeMutation(spaceId);
   const {
@@ -49,6 +49,9 @@ export default function SpaceTree({ spaceId, readOnly }: SpaceTreeProps) {
   const { data: currentPage } = usePageQuery({
     pageId: extractPageSlugId(pageSlug),
   });
+  // On the base route (`/base/:pageId`) there is no `pageSlug` to resolve, but
+  // the base is itself a page in this tree — highlight it by its route page id.
+  const selectedId = currentPage?.id ?? (pageSlug ? undefined : pageId);
 
   useEffect(() => {
     setIsDataLoaded(false);
@@ -216,7 +219,7 @@ export default function SpaceTree({ spaceId, readOnly }: SpaceTreeProps) {
         <DocTree<SpaceTreeNode>
           data={filteredData}
           openIds={openIds}
-          selectedId={currentPage?.id}
+          selectedId={selectedId}
           renderRow={renderRow}
           onMove={handleMove}
           onToggle={handleToggle}

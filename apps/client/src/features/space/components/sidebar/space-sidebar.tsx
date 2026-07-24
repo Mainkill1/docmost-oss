@@ -30,13 +30,13 @@ import classes from "./space-sidebar.module.css";
 import React from "react";
 import { useAtom } from "jotai";
 import { useTreeMutation } from "@/features/page/tree/hooks/use-tree-mutation.ts";
-import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { buildPageUrl } from "@/features/page/page.utils.ts";
 import type { IPage } from "@/features/page/types/page.types.ts";
 import clsx from "clsx";
 import { useDisclosure } from "@mantine/hooks";
 import SpaceSettingsModal from "@/features/space/components/settings-modal.tsx";
-import { useGetSpaceBySlugQuery } from "@/features/space/queries/space-query.ts";
+import { useSidebarSpace } from "@/features/space/hooks/use-sidebar-space.ts";
 import { getSpaceUrl } from "@/lib/config.ts";
 import SpaceTree from "@/features/page/tree/components/space-tree.tsx";
 import { useSpaceAbility } from "@/features/space/permissions/use-space-ability.ts";
@@ -74,8 +74,12 @@ export function SpaceSidebar() {
   const [mobileSidebarOpened] = useAtom(mobileSidebarAtom);
   const toggleMobileSidebar = useToggleSidebar(mobileSidebarAtom);
 
-  const { spaceSlug } = useParams();
-  const { data: space } = useGetSpaceBySlugQuery(spaceSlug);
+  // Space is resolved from the URL slug on normal routes, or from the base's
+  // owning space on the base route (`/base/:pageId`, which carries no slug).
+  // Derive the slug from the resolved space so every space-scoped link below
+  // works on the base route too (where `useParams().spaceSlug` is undefined).
+  const { space } = useSidebarSpace();
+  const spaceSlug = space?.slug;
 
   const spaceRules = space?.membership?.permissions;
   const spaceAbility = useSpaceAbility(spaceRules);
@@ -224,6 +228,7 @@ export function SpaceSidebar() {
             <Group gap="xs">
               <SpaceMenu
                 spaceId={space.id}
+                spaceSlug={spaceSlug}
                 canManagePages={spaceAbility.can(
                   SpaceCaslAction.Manage,
                   SpaceCaslSubject.Page,
@@ -272,16 +277,17 @@ export function SpaceSidebar() {
 
 interface SpaceMenuProps {
   spaceId: string;
+  spaceSlug: string | undefined;
   canManagePages: boolean;
   onSpaceSettings: () => void;
 }
 function SpaceMenu({
   spaceId,
+  spaceSlug,
   canManagePages,
   onSpaceSettings,
 }: SpaceMenuProps) {
   const { t } = useTranslation();
-  const { spaceSlug } = useParams();
   const navigate = useNavigate();
   const [importOpened, { open: openImportModal, close: closeImportModal }] =
     useDisclosure(false);

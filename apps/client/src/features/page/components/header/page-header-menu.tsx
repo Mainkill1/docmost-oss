@@ -4,6 +4,7 @@ import {
   Group,
   Menu,
   Modal,
+  Tabs,
   Text,
   ThemeIcon,
   Tooltip,
@@ -62,6 +63,7 @@ import {
   usePageRestrictionState,
 } from "@/features/page-permission";
 import { VerificationMenuItem } from "@/features/page-verification";
+import { PublicLinkPanel } from "@/features/share/components/public-link-panel.tsx";
 import { PdfExportMenuItem, PdfExportModal } from "@/features/pdf-export";
 import {
   useFavoriteIds,
@@ -146,7 +148,20 @@ export default function PageHeaderMenu({ readOnly }: PageHeaderMenuProps) {
         opened={shareOpened}
         onClose={() => setShareOpened(false)}
       >
-        <PageAccessPanel pageId={page?.id} />
+        <Tabs defaultValue="people">
+          <Tabs.List mb="md">
+            <Tabs.Tab value="people">{t("People")}</Tabs.Tab>
+            <Tabs.Tab value="public-link">{t("Public link")}</Tabs.Tab>
+          </Tabs.List>
+
+          <Tabs.Panel value="people">
+            <PageAccessPanel pageId={page?.id} />
+          </Tabs.Panel>
+
+          <Tabs.Panel value="public-link">
+            <PublicLinkPanel pageId={page?.id} readOnly={readOnly} />
+          </Tabs.Panel>
+        </Tabs>
       </Modal>
 
       <Tooltip label={t("Comments")} openDelay={250} withArrow>

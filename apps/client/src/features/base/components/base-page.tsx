@@ -21,6 +21,8 @@ import {
   IconTable,
   IconTrash,
 } from "@tabler/icons-react";
+import { PageAccessPanel } from "@/features/page-permission";
+import { PublicLinkPanel } from "@/features/share/components/public-link-panel.tsx";
 import { useBaseResolver } from "@/features/base/queries/use-base-resolver";
 import {
   useCreateViewMutation,
@@ -71,6 +73,7 @@ export function BasePageShell({ pageId, embedded = false }: BasePageShellProps) 
 
   const [renameTarget, setRenameTarget] = useState<IBaseView | null>(null);
   const [renameValue, setRenameValue] = useState("");
+  const [shareOpened, setShareOpened] = useState(false);
 
   if (isLoading) {
     return (
@@ -207,6 +210,15 @@ export function BasePageShell({ pageId, embedded = false }: BasePageShellProps) 
             />
           )}
           {!embedded && <BaseCsvExportButton pageId={pageId} />}
+          {!embedded && (
+            <Button
+              size="compact-sm"
+              variant="default"
+              onClick={() => setShareOpened(true)}
+            >
+              {t("Share")}
+            </Button>
+          )}
           {canEdit && (
             <Button
               size="compact-sm"
@@ -252,6 +264,28 @@ export function BasePageShell({ pageId, embedded = false }: BasePageShellProps) 
           </Button>
           <Button onClick={submitRename}>{t("Save")}</Button>
         </Group>
+      </Modal>
+
+      <Modal
+        title={t("Share")}
+        size={600}
+        opened={shareOpened}
+        onClose={() => setShareOpened(false)}
+      >
+        <Tabs defaultValue="people">
+          <Tabs.List mb="md">
+            <Tabs.Tab value="people">{t("People")}</Tabs.Tab>
+            <Tabs.Tab value="public-link">{t("Public link")}</Tabs.Tab>
+          </Tabs.List>
+
+          <Tabs.Panel value="people">
+            <PageAccessPanel pageId={pageId} />
+          </Tabs.Panel>
+
+          <Tabs.Panel value="public-link">
+            <PublicLinkPanel pageId={pageId} readOnly={!canEdit} />
+          </Tabs.Panel>
+        </Tabs>
       </Modal>
     </Box>
   );

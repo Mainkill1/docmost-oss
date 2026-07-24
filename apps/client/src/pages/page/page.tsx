@@ -1,4 +1,4 @@
-import { useParams } from "react-router-dom";
+import { useParams, Navigate } from "react-router-dom";
 import { usePageQuery } from "@/features/page/queries/page-query";
 import { FullEditor } from "@/features/editor/full-editor";
 import { TitleEditor } from "@/features/editor/title-editor";
@@ -14,8 +14,8 @@ import { IconAlertTriangle, IconFileOff } from "@tabler/icons-react";
 import { Button } from "@mantine/core";
 import { Link } from "react-router-dom";
 import { ErrorBoundary } from "react-error-boundary";
-import LocalUnavailable from "@/pages/local-unavailable";
 import { getPageTitle } from "@/features/page/page.utils";
+import { buildBaseUrl } from "@/features/base/peripheral";
 const MemoizedFullEditor = React.memo(FullEditor);
 const MemoizedTitleEditor = React.memo(TitleEditor);
 const MemoizedPageHeader = React.memo(PageHeader);
@@ -95,9 +95,10 @@ function PageContent({ pageSlug }: { pageSlug: string | undefined }) {
   }
 
   if (page?.isBase) {
-    // Bases are deferred to a future local release; render the standard
-    // "not implemented locally" marker instead of the base UI.
-    return <LocalUnavailable feature="Bases" />;
+    // A base is a page, but it renders through the dedicated `/base/:pageId`
+    // route (grid/kanban shell). Any path that opens it as a normal page
+    // (personal space, breadcrumbs, favorites, direct links) redirects there.
+    return <Navigate to={buildBaseUrl(page.id)} replace />;
   }
 
   return (

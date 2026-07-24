@@ -3,18 +3,28 @@ import { IGroup } from "@/features/group/types/group.types.ts";
 import { ISpace } from "@/features/space/types/space.types.ts";
 import { IPage } from "@/features/page/types/page.types.ts";
 
+export interface ISearchUserRef {
+  id: string;
+  name: string;
+  avatarUrl: string | null;
+}
+
 export interface IPageSearch {
   id: string;
   title: string;
   icon: string;
   parentPageId: string;
   slugId: string;
+  isBase: boolean;
   creatorId: string;
+  lastUpdatedById: string | null;
   createdAt: Date;
   updatedAt: Date;
   rank: string;
   highlight: string;
   space: Partial<ISpace>;
+  creator: ISearchUserRef | null;
+  lastUpdatedBy: ISearchUserRef | null;
 }
 
 export interface SearchSuggestionParams {
