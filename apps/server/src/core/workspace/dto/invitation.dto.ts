@@ -36,6 +36,22 @@ export class InviteUserDto {
   role: string;
 }
 
+// Join link: an email-less invitation. No emails[] and no email is sent; the
+// accepting user supplies their own email at signup.
+export class CreateJoinLinkDto {
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(25, {
+    message: 'you cannot add invited users to more than 25 groups at a time',
+  })
+  @ArrayMinSize(0)
+  @IsUUID('all', { each: true })
+  groupIds: string[];
+
+  @IsEnum(InviteUserRole)
+  role: string;
+}
+
 export class InvitationIdDto {
   @IsUUID()
   invitationId: string;
@@ -55,6 +71,12 @@ export class AcceptInviteDto extends InvitationIdDto {
   @IsNotEmpty()
   @IsString()
   token: string;
+
+  // Only used for join-link (email-less) invitations, where the joiner
+  // supplies their own email. Ignored when the invitation already has an email.
+  @IsOptional()
+  @IsEmail()
+  email?: string;
 }
 
 export class RevokeInviteDto extends InvitationIdDto {}

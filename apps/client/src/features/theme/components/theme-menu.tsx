@@ -33,6 +33,8 @@ const THEME_SWATCHES: Record<VisualThemeId, [string, string]> = {
   prism: ["#c084fc", "#6366f1"],
   terminal: ["#22c55e", "#052b14"],
   "neon-rave": ["#ec4899", "#06b6d4"],
+  // Hidden easter-egg theme: golden deep-fried breading over a toasted crust.
+  "8520": ["#f6ad30", "#8a4b1a"],
 };
 
 type ColorSchemeMode = "light" | "dark" | "auto";

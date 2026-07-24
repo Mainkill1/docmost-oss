@@ -11,6 +11,7 @@ import {
   getPendingInvitations,
   getWorkspaceMembers,
   createInvitation,
+  createJoinLink,
   resendInvitation,
   revokeInvitation,
   getWorkspace,
@@ -24,7 +25,9 @@ import { IPagination, QueryParams } from "@/lib/types.ts";
 import { notifications } from "@mantine/notifications";
 import {
   ICreateInvite,
+  ICreateJoinLink,
   IInvitation,
+  IJoinLink,
   IPublicWorkspace,
   IVersion,
   IWorkspace,
@@ -165,6 +168,25 @@ export function useCreateInvitationMutation() {
     mutationFn: (data) => createInvitation(data),
     onSuccess: (data, variables) => {
       notifications.show({ message: t("Invitation sent") });
+      queryClient.refetchQueries({
+        queryKey: ["invitations"],
+      });
+    },
+    onError: (error) => {
+      const errorMessage = error["response"]?.data?.message;
+      notifications.show({ message: errorMessage, color: "red" });
+    },
+  });
+}
+
+export function useCreateJoinLinkMutation() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+
+  return useMutation<IJoinLink, Error, ICreateJoinLink>({
+    mutationFn: (data) => createJoinLink(data),
+    onSuccess: () => {
+      notifications.show({ message: t("Join link created") });
       queryClient.refetchQueries({
         queryKey: ["invitations"],
       });

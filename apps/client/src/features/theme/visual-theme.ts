@@ -10,7 +10,11 @@ export type VisualThemeId =
   | "solar-flare"
   | "prism"
   | "terminal"
-  | "neon-rave";
+  | "neon-rave"
+  // Hidden easter-egg theme. Never listed in a public picker; only revealed
+  // (and activated) once the unlock sequence is entered. Kept in the id union so
+  // it validates, persists and applies like any other theme.
+  | "8520";
 
 export type VisualThemeKind = "flat" | "decorated";
 export type VisualThemeEffectsPreset =
@@ -67,6 +71,10 @@ export interface EffectiveVisualThemeCustomization {
 export const VISUAL_THEME_STORAGE_KEY = "docmost.visualTheme";
 export const VISUAL_THEME_CUSTOMIZATION_STORAGE_KEY =
   "docmost.visualTheme.customization";
+// Persists whether the hidden easter-egg theme has been revealed. Once "1",
+// the theme's swatch stays visible in every picker across reloads and tabs.
+export const VISUAL_THEME_EASTER_EGG_STORAGE_KEY =
+  "docmost.visualTheme.easterEggUnlocked";
 export const DEFAULT_VISUAL_THEME: VisualThemeId = "default";
 
 export const DEFAULT_VISUAL_THEME_CUSTOMIZATION: EffectiveVisualThemeCustomization =
@@ -147,7 +155,78 @@ export const VISUAL_THEMES: VisualThemeDefinition[] = [
   { id: "prism", label: "Prism", kind: "decorated" },
   { id: "terminal", label: "Terminal", kind: "decorated" },
   { id: "neon-rave", label: "Neon Rave", kind: "decorated" },
+  // Hidden themes are appended last so the public picker order (and its swatch
+  // grid) is unaffected. Keep new visible themes above this line.
+  // "8520" is a deep-fried golden nugget easter egg — an intentionally opaque
+  // id/label that stays out of every public picker until it is unlocked.
+  { id: "8520", label: "8520", kind: "decorated" },
 ];
+
+// Ids that are registered (so they validate, persist and apply) but must never
+// appear in a user-facing picker until explicitly revealed.
+export const HIDDEN_VISUAL_THEME_IDS: readonly VisualThemeId[] = ["8520"];
+
+export function isHiddenVisualTheme(themeId: VisualThemeId): boolean {
+  return HIDDEN_VISUAL_THEME_IDS.includes(themeId);
+}
+
+// The list every user-facing picker renders by default. Hidden themes are
+// filtered out here so no picker can accidentally expose them.
+export const PUBLIC_VISUAL_THEMES: VisualThemeDefinition[] = VISUAL_THEMES.filter(
+  (theme) => !isHiddenVisualTheme(theme.id),
+);
+
+// The hidden theme the unlock gesture reveals + activates.
+export const EASTER_EGG_VISUAL_THEME_ID: VisualThemeId = "8520";
+
+// The unlock combination, expressed as the (public) theme ids the user picks in
+// order. In the picker's display order these are indexes 8, 5, 2, 0:
+//   solar-flare (8) -> graphite-amber (5) -> mint-grid (2) -> default (0).
+export const EASTER_EGG_UNLOCK_SEQUENCE: readonly VisualThemeId[] = [
+  "solar-flare",
+  "graphite-amber",
+  "mint-grid",
+  "default",
+];
+
+// Module-level ring buffer so the combination survives menus opening/closing and
+// works across every picker surface that routes selections through
+// recordVisualThemeSelectionForEasterEgg.
+let easterEggSelections: VisualThemeId[] = [];
+
+function easterEggSequenceMatches(): boolean {
+  return (
+    easterEggSelections.length === EASTER_EGG_UNLOCK_SEQUENCE.length &&
+    easterEggSelections.every(
+      (theme, index) => theme === EASTER_EGG_UNLOCK_SEQUENCE[index],
+    )
+  );
+}
+
+/**
+ * Record a user's visual-theme selection and report whether it just completed
+ * the secret combination. When it returns true the caller should reveal +
+ * activate {@link EASTER_EGG_VISUAL_THEME_ID} instead of the theme that was
+ * picked. The hidden theme itself never participates in (or resets) the buffer.
+ */
+export function recordVisualThemeSelectionForEasterEgg(
+  themeId: VisualThemeId,
+): boolean {
+  if (isHiddenVisualTheme(themeId)) return false;
+
+  easterEggSelections.push(themeId);
+  if (easterEggSelections.length > EASTER_EGG_UNLOCK_SEQUENCE.length) {
+    easterEggSelections = easterEggSelections.slice(
+      -EASTER_EGG_UNLOCK_SEQUENCE.length,
+    );
+  }
+
+  if (easterEggSequenceMatches()) {
+    easterEggSelections = [];
+    return true;
+  }
+  return false;
+}
 
 const visualThemeIds = new Set<VisualThemeId>(
   VISUAL_THEMES.map((theme) => theme.id),
@@ -203,6 +282,10 @@ const themeMotion: Partial<
   "neon-rave": {
     app: { name: "docmost-bg-shift", seconds: 80, timing: "ease-in-out" },
     decor: { name: "docmost-neon-rave", seconds: 90, timing: "ease-in-out" },
+  },
+  "8520": {
+    app: { name: "docmost-bg-shift", seconds: 120, timing: "ease-in-out" },
+    decor: { name: "docmost-decor-drift", seconds: 150, timing: "ease-in-out" },
   },
 };
 
@@ -387,6 +470,24 @@ export function getStoredVisualTheme(): VisualThemeId {
   if (typeof window === "undefined") return DEFAULT_VISUAL_THEME;
   const stored = window.localStorage.getItem(VISUAL_THEME_STORAGE_KEY);
   return isVisualThemeId(stored) ? stored : DEFAULT_VISUAL_THEME;
+}
+
+export function isEasterEggUnlocked(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.localStorage.getItem(VISUAL_THEME_EASTER_EGG_STORAGE_KEY) === "1"
+  );
+}
+
+export function persistEasterEggUnlocked() {
+  if (typeof window === "undefined") return;
+  if (isEasterEggUnlocked()) return;
+  window.localStorage.setItem(VISUAL_THEME_EASTER_EGG_STORAGE_KEY, "1");
+  window.dispatchEvent(
+    new CustomEvent("docmost-visual-theme-change", {
+      detail: { easterEggUnlocked: true },
+    }),
+  );
 }
 
 export function getStoredVisualThemeCustomization(): VisualThemeCustomization {

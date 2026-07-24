@@ -6,7 +6,11 @@ import {
   Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { AcceptInviteDto, InviteUserDto } from '../dto/invitation.dto';
+import {
+  AcceptInviteDto,
+  CreateJoinLinkDto,
+  InviteUserDto,
+} from '../dto/invitation.dto';
 import { UserRepo } from '@docmost/db/repos/user/user.repo';
 import { InjectKysely } from 'nestjs-kysely';
 import { KyselyDB } from '@docmost/db/types/kysely.types';
@@ -105,21 +109,6 @@ export class WorkspaceInvitationService {
     }
 
     return { ...invitation, enforceSso: workspace.enforceSso };
-  }
-
-  async getInvitationTokenById(invitationId: string, workspaceId: string) {
-    const invitation = await this.db
-      .selectFrom('workspaceInvitations')
-      .select(['token'])
-      .where('id', '=', invitationId)
-      .where('workspaceId', '=', workspaceId)
-      .executeTakeFirst();
-
-    if (!invitation) {
-      throw new NotFoundException('Invitation not found');
-    }
-
-    return invitation;
   }
 
   async createInvitation(
@@ -229,6 +218,98 @@ export class WorkspaceInvitationService {
     }
   }
 
+  // Creates an email-less "join link" invitation. Unlike createInvitation this
+  // captures no email and sends no mail: it inserts a single invitation row with
+  // email = null, and the accepting user supplies their own email at signup.
+  // Single-use (the row is deleted on accept) and expiry are shared with the
+  // email-based flow.
+  async createJoinLink(
+    dto: CreateJoinLinkDto,
+    workspace: Workspace,
+    authUser: User,
+  ): Promise<{
+    invitationId: string;
+    inviteLink: string;
+    expiresAt: Date | null;
+    role: string;
+  }> {
+    const { role, groupIds } = dto;
+
+    if (isAdminActingOnOwner(authUser.role, role)) {
+      throw new ForbiddenException();
+    }
+
+    let invitation: WorkspaceInvitation;
+
+    try {
+      await executeTx(this.db, async (trx) => {
+        let validGroups = [];
+        if (groupIds && groupIds.length > 0) {
+          validGroups = await trx
+            .selectFrom('groups')
+            .select(['id', 'name'])
+            .where('groups.id', 'in', groupIds)
+            .where('groups.workspaceId', '=', workspace.id)
+            .execute();
+        }
+
+        const expiresAt = new Date(
+          Date.now() + INVITATION_EXPIRY_DAYS * 24 * 60 * 60 * 1000,
+        );
+
+        // email is null: Postgres treats NULLs as distinct in the
+        // unique(email, workspace_id) constraint, so many join links may coexist.
+        invitation = await trx
+          .insertInto('workspaceInvitations')
+          .values({
+            email: null,
+            role,
+            token: nanoIdGen(16),
+            workspaceId: workspace.id,
+            invitedById: authUser.id,
+            groupIds: validGroups?.map((group: Partial<Group>) => group.id),
+            expiresAt,
+          })
+          .returningAll()
+          .executeTakeFirstOrThrow();
+      });
+    } catch (err) {
+      this.logger.error(`createJoinLink - ${err}`);
+      throw new BadRequestException(
+        'An error occurred while creating the join link.',
+      );
+    }
+
+    this.auditService.log({
+      event: AuditEvent.WORKSPACE_INVITE_CREATED,
+      resourceType: AuditResource.WORKSPACE_INVITATION,
+      resourceId: invitation.id,
+      changes: {
+        after: {
+          email: null,
+          role: invitation.role,
+        },
+      },
+      metadata: {
+        groupIds: invitation.groupIds,
+        joinLink: true,
+      },
+    });
+
+    const inviteLink = await this.buildInviteLink({
+      invitationId: invitation.id,
+      inviteToken: invitation.token,
+      hostname: workspace.hostname,
+    });
+
+    return {
+      invitationId: invitation.id,
+      inviteLink,
+      expiresAt: invitation.expiresAt,
+      role: invitation.role,
+    };
+  }
+
   async acceptInvitation(
     dto: AcceptInviteDto,
     workspace: Workspace,
@@ -257,7 +338,33 @@ export class WorkspaceInvitationService {
     }
 
     validateSsoEnforcement(workspace);
-    validateAllowedEmail(invitation.email, workspace);
+
+    // Email-based invites carry the email; join links (email = null) take the
+    // email the accepting user supplies at signup.
+    const email = invitation.email ?? dto.email?.trim();
+    if (!email) {
+      throw new BadRequestException(
+        'An email address is required to accept this invitation.',
+      );
+    }
+    validateAllowedEmail(email, workspace);
+
+    // For join links, guard against an email that already belongs to a member
+    // so the failure surfaces a clear message instead of a raw constraint error.
+    if (!invitation.email) {
+      const existingUser = await this.db
+        .selectFrom('users')
+        .select(['id'])
+        .where('email', '=', email)
+        .where('workspaceId', '=', workspace.id)
+        .executeTakeFirst();
+
+      if (existingUser) {
+        throw new BadRequestException(
+          'A user with this email already exists in the workspace.',
+        );
+      }
+    }
 
     let newUser: User;
 
@@ -266,7 +373,7 @@ export class WorkspaceInvitationService {
         newUser = await this.userRepo.insertUser(
           {
             name: dto.name,
-            email: invitation.email,
+            email: email,
             emailVerifiedAt: new Date(),
             password: dto.password,
             role: invitation.role,

@@ -20,6 +20,7 @@ import { WorkspaceInvitationService } from '../services/workspace-invitation.ser
 import { Public } from '../../../common/decorators/public.decorator';
 import {
   AcceptInviteDto,
+  CreateJoinLinkDto,
   InvitationIdDto,
   InviteUserDto,
   RevokeInviteDto,
@@ -256,6 +257,30 @@ export class WorkspaceController {
       workspace,
       user,
     );
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('invites/link/create')
+  async createJoinLink(
+    @Body() dto: CreateJoinLinkDto,
+    @AuthUser() user: User,
+    @AuthWorkspace() workspace: Workspace,
+  ) {
+    this.requireLocalAuth();
+    // Join links depend on the copyable link handoff, which is disabled on cloud
+    // like the existing invites/link route.
+    if (this.environmentService.isCloud()) {
+      throw new ForbiddenException();
+    }
+
+    const ability = this.workspaceAbility.createForUser(user, workspace);
+    if (
+      ability.cannot(WorkspaceCaslAction.Manage, WorkspaceCaslSubject.Member)
+    ) {
+      throw new ForbiddenException();
+    }
+
+    return this.workspaceInvitationService.createJoinLink(dto, workspace, user);
   }
 
   @HttpCode(HttpStatus.OK)

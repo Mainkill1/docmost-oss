@@ -93,11 +93,25 @@ export interface IInvitationLink {
   expiresAt?: string | null;
 }
 
+export interface ICreateJoinLink {
+  role: string;
+  groupIds?: string[];
+}
+
+export interface IJoinLink {
+  invitationId: string;
+  inviteLink: string;
+  expiresAt?: string | null;
+  role: string;
+}
+
 export interface IAcceptInvite {
   invitationId: string;
   name: string;
   password: string;
   token: string;
+  // Only supplied for email-less join links; the joiner provides their own email.
+  email?: string;
 }
 
 export interface IPublicWorkspace {

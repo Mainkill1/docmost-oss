@@ -23,6 +23,9 @@ import { AuthLayout } from "./auth-layout.tsx";
 const formSchema = z.object({
   name: z.string().trim().min(1),
   password: z.string().min(8),
+  // Only used for email-less join links; validated manually on submit since it
+  // is only required when the invitation carries no email.
+  email: z.string().optional(),
 });
 
 type FormValues = z.infer<typeof formSchema>;
@@ -43,17 +46,32 @@ export function InviteSignUpForm() {
     initialValues: {
       name: "",
       password: "",
+      email: "",
     },
   });
 
+  // Join links are created without an email, so the joiner supplies their own.
+  const needsEmail = !!invitation && !invitation.email;
+
   async function onSubmit(data: FormValues) {
     const invitationToken = searchParams.get("token");
+
+    let email: string | undefined;
+    if (needsEmail) {
+      email = data.email?.trim();
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!email || !emailRegex.test(email)) {
+        form.setFieldError("email", t("Enter a valid email address"));
+        return;
+      }
+    }
 
     await invitationSignup({
       invitationId: invitation.id,
       name: data.name,
       password: data.password,
       token: invitationToken,
+      email,
     });
   }
 
@@ -86,15 +104,31 @@ export function InviteSignUpForm() {
                   {...form.getInputProps("name")}
                 />
 
-                <TextInput
-                  id="email"
-                  type="email"
-                  label={t("Email")}
-                  value={invitation.email}
-                  disabled
-                  variant="filled"
-                  mt="md"
-                />
+                {needsEmail ? (
+                  <TextInput
+                    id="email"
+                    type="email"
+                    label={t("Email")}
+                    placeholder={t("enter your email address")}
+                    description={t(
+                      "This invite link has no email attached. Enter the email for your new account.",
+                    )}
+                    variant="filled"
+                    mt="md"
+                    autoComplete="email"
+                    {...form.getInputProps("email")}
+                  />
+                ) : (
+                  <TextInput
+                    id="email"
+                    type="email"
+                    label={t("Email")}
+                    value={invitation.email}
+                    disabled
+                    variant="filled"
+                    mt="md"
+                  />
+                )}
 
                 <PasswordInput
                   label={t("Password")}

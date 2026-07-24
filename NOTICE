@@ -1,0 +1,39 @@
+Docmost OSS — a fully-open, performance-tuned fork of Docmost
+=============================================================
+
+This product is a fork of Docmost and is distributed under the GNU Affero
+General Public License v3.0 (see the LICENSE file for the full terms).
+
+Upstream project
+----------------
+Docmost
+Copyright (c) Docmost, Inc. and Docmost contributors
+Source: https://github.com/docmost/docmost
+License: GNU Affero General Public License v3.0
+
+The AGPL-3.0-licensed core of Docmost is reused in this fork and remains the
+copyright of its original authors. This fork preserves that attribution as
+required by the AGPL.
+
+What this fork does NOT include
+-------------------------------
+This fork contains NO Docmost Enterprise Edition code. Docmost's Enterprise
+Edition is proprietary and separately licensed; it is not copied, shipped, or
+distributed here. The capabilities Docmost reserves for its Enterprise Edition
+have been INDEPENDENTLY REIMPLEMENTED in this fork under the AGPL-3.0 through a
+clean-room process (implementers worked from behavioral specifications, not from
+the proprietary source). See docs/reimpl/ for the process and specifications and
+docs/AGPL-COMPLIANCE.md for the redistribution compliance report.
+
+Trademarks
+----------
+"Docmost" is a trademark of Docmost, Inc. This fork is not affiliated with,
+sponsored by, or endorsed by Docmost, Inc. The name is used only to describe the
+upstream project this work is derived from.
+
+Third-party components
+----------------------
+This project bundles third-party open-source software (NestJS, React, Mantine,
+Kysely, TanStack, and others) under their respective licenses; see the
+dependency manifests (package.json / pnpm-lock.yaml) and node_modules for the
+individual license texts.

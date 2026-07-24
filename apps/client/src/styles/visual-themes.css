@@ -725,12 +725,103 @@ html[data-docmost-theme="neon-rave"] {
   --docmost-blockquote-border: #00d9ff;
 }
 
+/* Hidden easter-egg theme: golden deep-fried "nugget" breading with a
+   toasted-brown crust accent. Faithful to Plane-DeepDive's 8520 palette
+   (colors #f6ad30 / #8a4b1a; light bg #fff7e8 / fg #3a2410; dark bg #241606 /
+   fg #ffedcf), extended into a decorated background + a scattered crumb texture. */
+html[data-docmost-theme="8520"] {
+  --docmost-app-bg:
+    radial-gradient(
+      circle at 82% 8%,
+      light-dark(rgba(246, 173, 48, 0.32), rgba(246, 173, 48, 0.22)),
+      transparent 36%
+    ),
+    radial-gradient(
+      circle at 14% 90%,
+      light-dark(rgba(138, 75, 26, 0.16), rgba(246, 173, 48, 0.12)),
+      transparent 38%
+    ),
+    linear-gradient(
+      135deg,
+      light-dark(#fff7e8, #241606) 0%,
+      light-dark(#fdecca, #2e1c09) 50%,
+      light-dark(#fff4df, #1f1305) 100%
+    );
+  --docmost-app-bg-size: 170% 170%;
+  --docmost-app-animation: docmost-bg-shift 120s ease-in-out infinite alternate;
+  --docmost-decor-bg:
+    radial-gradient(
+      circle at 25% 25%,
+      light-dark(rgba(154, 74, 18, 0.16), rgba(246, 173, 48, 0.16)) 1.6px,
+      transparent 2.4px
+    ),
+    radial-gradient(
+      circle at 70% 60%,
+      light-dark(rgba(154, 74, 18, 0.12), rgba(246, 173, 48, 0.12)) 1.4px,
+      transparent 2.2px
+    ),
+    radial-gradient(
+      circle at 45% 85%,
+      light-dark(rgba(138, 75, 26, 0.1), rgba(246, 173, 48, 0.1)) 1.2px,
+      transparent 2px
+    );
+  --docmost-decor-bg-size: 26px 26px, 38px 38px, 52px 52px;
+  --docmost-decor-opacity: 1;
+  --docmost-decor-animation: docmost-decor-drift 150s ease-in-out infinite
+    alternate;
+  --docmost-header-surface: light-dark(
+    rgba(255, 250, 240, 0.9),
+    rgba(36, 22, 6, 0.9)
+  );
+  --docmost-shell-surface: light-dark(
+    rgba(253, 236, 203, 0.86),
+    rgba(46, 29, 10, 0.9)
+  );
+  --docmost-shell-border: light-dark(#e6c184, #6e4a1c);
+  --docmost-content-surface: light-dark(
+    rgba(255, 251, 243, 0.9),
+    rgba(38, 24, 10, 0.92)
+  );
+  --docmost-content-surface-muted: light-dark(
+    rgba(253, 238, 210, 0.86),
+    rgba(52, 34, 15, 0.92)
+  );
+  --docmost-elevated-surface: light-dark(
+    rgba(255, 255, 255, 0.95),
+    rgba(50, 32, 14, 0.96)
+  );
+  --docmost-input-surface: light-dark(
+    rgba(255, 255, 255, 0.94),
+    rgba(30, 19, 8, 0.96)
+  );
+  --docmost-input-border: light-dark(#d0a457, #7a5426);
+  --docmost-border: light-dark(#e6c184, #6e4a1c);
+  --docmost-text: light-dark(#3a2410, #ffedcf);
+  --docmost-text-muted: light-dark(#7a5a34, #e2c69b);
+  --docmost-link: light-dark(#9a4a12, #f6ad30);
+  --docmost-nav-hover: light-dark(#f8e8c6, #3a2712);
+  --docmost-nav-active: light-dark(#f2d79f, #4a3016);
+  --docmost-nav-text: light-dark(#5b3d1c, #f2dcb6);
+  --docmost-nav-strong: light-dark(#3a2410, #fff4e0);
+  --docmost-nav-icon: light-dark(#a5642a, #f0b556);
+  --docmost-accent: light-dark(#9a4a12, #f6ad30);
+  --docmost-accent-soft: light-dark(#f8e4bf, #3d2810);
+  --docmost-inline-code-bg: light-dark(#f4e2bd, #43310f);
+  --docmost-inline-code-text: light-dark(#3a2410, #ffeccf);
+  --docmost-code-bg: light-dark(#fdf1d9, #1c1105);
+  --docmost-code-text: light-dark(#3a2410, #ffe7c8);
+  --docmost-code-border: light-dark(#e2c48b, #6b4a22);
+  --docmost-table-header: light-dark(#f5e3bf, #3a2812);
+  --docmost-blockquote-border: light-dark(#c08536, #f0b556);
+}
+
 html[data-docmost-theme="aurora"],
 html[data-docmost-theme="neon-circuit"],
 html[data-docmost-theme="solar-flare"],
 html[data-docmost-theme="prism"],
 html[data-docmost-theme="terminal"],
-html[data-docmost-theme="neon-rave"] {
+html[data-docmost-theme="neon-rave"],
+html[data-docmost-theme="8520"] {
   --docmost-glass-filter: blur(var(--docmost-glass-blur)) saturate(1.12);
 }
 
@@ -1474,6 +1565,63 @@ html[data-mantine-color-scheme="dark"][data-docmost-theme="neon-rave"] {
   --docmost-code-border: #7c3aed;
   --docmost-table-header: rgba(47, 23, 84, 0.86);
   --docmost-blockquote-border: #00e5ff;
+}
+
+html[data-mantine-color-scheme="dark"][data-docmost-theme="8520"] {
+  --docmost-app-bg:
+    radial-gradient(
+      circle at 82% 8%,
+      rgba(246, 173, 48, 0.24),
+      transparent 36%
+    ),
+    radial-gradient(
+      circle at 14% 90%,
+      rgba(246, 173, 48, 0.12),
+      transparent 38%
+    ),
+    linear-gradient(135deg, #241606 0%, #2e1c09 50%, #1f1305 100%);
+  --docmost-decor-bg:
+    radial-gradient(
+      circle at 25% 25%,
+      rgba(246, 173, 48, 0.18) 1.6px,
+      transparent 2.4px
+    ),
+    radial-gradient(
+      circle at 70% 60%,
+      rgba(246, 173, 48, 0.14) 1.4px,
+      transparent 2.2px
+    ),
+    radial-gradient(
+      circle at 45% 85%,
+      rgba(246, 173, 48, 0.11) 1.2px,
+      transparent 2px
+    );
+  --docmost-header-surface: rgba(36, 22, 6, 0.9);
+  --docmost-shell-surface: rgba(46, 29, 10, 0.9);
+  --docmost-shell-border: #6e4a1c;
+  --docmost-content-surface: rgba(38, 24, 10, 0.92);
+  --docmost-content-surface-muted: rgba(52, 34, 15, 0.92);
+  --docmost-elevated-surface: rgba(50, 32, 14, 0.96);
+  --docmost-input-surface: rgba(30, 19, 8, 0.96);
+  --docmost-input-border: #7a5426;
+  --docmost-border: #6e4a1c;
+  --docmost-text: #ffedcf;
+  --docmost-text-muted: #e2c69b;
+  --docmost-link: #f6ad30;
+  --docmost-nav-hover: #3a2712;
+  --docmost-nav-active: #4a3016;
+  --docmost-nav-text: #f2dcb6;
+  --docmost-nav-strong: #fff4e0;
+  --docmost-nav-icon: #f0b556;
+  --docmost-accent: #f6ad30;
+  --docmost-accent-soft: #3d2810;
+  --docmost-inline-code-bg: #43310f;
+  --docmost-inline-code-text: #ffeccf;
+  --docmost-code-bg: #1c1105;
+  --docmost-code-text: #ffe7c8;
+  --docmost-code-border: #6b4a22;
+  --docmost-table-header: #3a2812;
+  --docmost-blockquote-border: #f0b556;
 }
 
 @keyframes docmost-bg-shift {

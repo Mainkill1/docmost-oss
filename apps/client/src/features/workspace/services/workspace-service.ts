@@ -7,6 +7,8 @@ import {
   IAcceptInvite,
   IPublicWorkspace,
   IInvitationLink,
+  ICreateJoinLink,
+  IJoinLink,
   IVersion,
 } from "../types/workspace.types";
 import { IPagination, QueryParams } from "@/lib/types.ts";
@@ -89,6 +91,13 @@ export async function getInviteLink(data: {
   invitationId: string;
 }): Promise<IInvitationLink> {
   const req = await api.post("/workspace/invites/link", data);
+  return req.data;
+}
+
+export async function createJoinLink(
+  data: ICreateJoinLink,
+): Promise<IJoinLink> {
+  const req = await api.post("/workspace/invites/link/create", data);
   return req.data;
 }
 
